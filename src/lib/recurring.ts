@@ -37,7 +37,7 @@ export function applyRecurringRulesForDate(
       continue
     }
 
-    dayTasks.unshift(createTask(rule.text, rule.id))
+    dayTasks.unshift(createTask(rule.text, rule.id, rule.fishMinutes))
     changed = true
   }
 

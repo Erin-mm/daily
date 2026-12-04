@@ -2,6 +2,8 @@ export type TodoTask = {
   id: string
   text: string
   completed: boolean
+  /** 勾完成时记下的真实耗时（分钟），用来算摸鱼 */
+  fishMinutes?: number
   createdAt: string
   updatedAt?: string
   deletedAt?: string
@@ -16,6 +18,8 @@ export type RecurringRule = {
   text: string
   weekdays: number[]
   reminderTime?: string
+  /** 上次用的耗时，生成新一天的任务时作为默认 */
+  fishMinutes?: number
   updatedAt?: string
 }
 
@@ -54,12 +58,95 @@ export type DiarySyncData = {
   deletedAtByDate: Record<string, string>
 }
 
+export type WorkSettings = {
+  monthlySalary: number
+  workStart: string
+  workEnd: string
+  overtimeStart: string
+  lunchEnabled: boolean
+  lunchMinutes: number
+  lunchEnd: string
+  compValidDays: number
+  /** 勾完成时默认选中的耗时（分钟） */
+  defaultTaskFishMinutes: number
+  widgetEnabled: boolean
+  widgetAlwaysOnTop: boolean
+}
+
+export type WorkDay = {
+  dateKey: string
+  clockInAt?: string
+  clockOutAt?: string
+  fishMinutes: number
+  idleMinutes: number
+  note?: string
+  updatedAt: string
+}
+
+export type OvertimeEntry = {
+  id: string
+  dateKey: string
+  minutes: number
+  clockOutAt: string
+  note?: string
+  createdAt: string
+  updatedAt: string
+  deletedAt?: string
+}
+
+export type CompUse = {
+  id: string
+  dateKey: string
+  minutes: number
+  note?: string
+  createdAt: string
+  updatedAt: string
+  deletedAt?: string
+}
+
+export type WorkData = {
+  settings: WorkSettings
+  days: Record<string, WorkDay>
+  overtime: OvertimeEntry[]
+  compUses: CompUse[]
+  /** 设置最后一次修改时间，用于跨设备合并 */
+  settingsUpdatedAt: string
+}
+
+export type UserProfile = {
+  /** 显示名，留空时回落到默认称呼 */
+  name: string
+  /** 头像 dataURL，空串表示没设置 */
+  avatar: string
+  updatedAt: string
+}
+
+export type WeeklySnapshot = {
+  available: boolean
+  weekLabel: string
+  mdPath: string
+  mdContent: string
+  rawPath: string
+  rawContent: string
+  generatedAt: string
+  isCurrentWeek: boolean
+  weeks: string[]
+  error?: string
+}
+
+export type WeeklyGenerateResult = {
+  ok: boolean
+  output: string
+  mdPath?: string
+}
+
 export type DailyBackup = {
   format: 'daily-backup'
-  version: 1
+  version: 1 | 2
   exportedAt: string
   tasks: AppData
   diaries: DiarySyncData
+  work?: WorkData
 }
 
 export type BackupDialogResult = {
@@ -80,6 +167,28 @@ declare global {
       getAutoLaunch: () => Promise<boolean>
       setAutoLaunch: (enabled: boolean) => Promise<boolean>
       setDockBadge: (count: number) => Promise<void>
+    }
+    dailyDesktop?: {
+      loadWork: () => Promise<WorkData>
+      saveWork: (data: WorkData) => Promise<WorkData>
+      onWorkChanged: (listener: (data: WorkData) => void) => () => void
+      loadProfile: () => Promise<UserProfile>
+      saveProfile: (data: UserProfile) => Promise<UserProfile>
+      loadSyncSettings: () => Promise<GitHubSyncSettings | null>
+      saveSyncSettings: (data: GitHubSyncSettings) => Promise<GitHubSyncSettings>
+      onProfileChanged: (listener: (data: UserProfile) => void) => () => void
+      openMainWindow: (options?: { view?: 'today' }) => Promise<boolean>
+      onNavigate: (listener: (view: string) => void) => () => void
+      closeWidget: () => Promise<void>
+      getWidgetState: () => Promise<{ collapsed: boolean }>
+      setWidgetCollapsed: (collapsed: boolean) => Promise<boolean>
+      setWidgetVisible: (visible: boolean) => Promise<boolean>
+      setWidgetAlwaysOnTop: (always: boolean) => Promise<boolean>
+      exportOvertimeCsv: (csv: string) => Promise<BackupDialogResult>
+      readWeekly: () => Promise<WeeklySnapshot>
+      generateWeekly: () => Promise<WeeklyGenerateResult>
+      openPath: (target: string) => Promise<void>
+      copyText: (text: string) => Promise<void>
     }
   }
 }

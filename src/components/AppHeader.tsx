@@ -1,119 +1,136 @@
 import { useTodo } from '../context/TodoContext'
+import { useNow } from '../hooks/useNow'
 
-export function AppHeader() {
+export type TabKey = 'today' | 'ledger' | 'week'
+
+const TAB_TITLES: Record<TabKey, string> = {
+  today: '今天',
+  ledger: '时间账本',
+  week: '周报',
+}
+
+function formatEyebrow(now: Date) {
+  const weekday = new Intl.DateTimeFormat('zh-CN', { weekday: 'short' }).format(now)
+  const month = now.getMonth() + 1
+  const day = now.getDate()
+
+  return `${weekday} ${month}/${day}`
+}
+
+const VERSION_LABEL = `v${__APP_VERSION__}`
+
+type AppHeaderProps = {
+  tab: TabKey
+  onTabChange: (tab: TabKey) => void
+}
+
+export function AppHeader({ tab, onTabChange }: AppHeaderProps) {
   const {
-    headerTitle,
     currentView,
-    goToToday,
-    goToCalendar,
-    goToDiary,
-    goToSettings,
     goBack,
-    hasSelectedDiary,
+    goToCalendar,
+    goToSettings,
     openDiaryList,
-    featureSettings,
-    selectedDate,
+    openDiaryDate,
     todayKey,
+    featureSettings,
+    githubSyncStatus,
+    syncGitHubNow,
+    headerTitle,
   } = useTodo()
-
-  const showBackButton = currentView !== 'tasks'
-  const showCalendarButton = featureSettings.calendarEnabled && currentView !== 'calendar'
-  const showDiaryButton =
-    featureSettings.diaryEnabled &&
-    selectedDate <= todayKey &&
-    currentView !== 'diary' &&
-    currentView !== 'diaryList'
-  const showSettingsButton = currentView !== 'settings'
+  const now = useNow(60_000)
+  const isSubView = currentView !== 'tasks'
 
   return (
-    <header className="app-header">
-      <div className="header-title-group">
-        {showBackButton && (
-          <button
-            className="icon-button header-back-button"
-            type="button"
-            aria-label={currentView === 'diaryList' ? '返回日记' : '返回任务'}
-            onClick={goBack}
-          >
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M15 6l-6 6 6 6" />
+    <header className="win-top">
+      <div className="win-top-title">
+        {isSubView && (
+          <button className="icon-btn back-btn" type="button" aria-label="返回" onClick={goBack}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14.5 6 9 12l5.5 6" />
             </svg>
           </button>
         )}
-        <div className="header-title-content">
-          <button
-            className="eyebrow header-home-button"
-            type="button"
-            aria-label="回到今天任务"
-            onClick={goToToday}
-          >
-            Daily
-          </button>
-          <h2>
-            {typeof headerTitle === 'string' ? (
-              headerTitle
-            ) : (
-              <>
-                {headerTitle.primary}
-                <span className="header-date-offset">{headerTitle.secondary}</span>
-              </>
-            )}
-          </h2>
+        <div>
+          <p className="eyebrow">
+            Daily {VERSION_LABEL}
+            {isSubView ? '' : ` · ${formatEyebrow(now)}`}
+          </p>
+          <h1>{isSubView ? (typeof headerTitle === 'string' ? headerTitle : headerTitle.primary) : TAB_TITLES[tab]}</h1>
         </div>
       </div>
 
-      <div className="header-actions">
-        {showCalendarButton && (
-          <button
-            className="icon-button"
-            type="button"
-            aria-label="打开日历"
-            onClick={goToCalendar}
-          >
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M7 3v3M17 3v3M4.5 9h15M6.5 5h11A2.5 2.5 0 0 1 20 7.5v10A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-10A2.5 2.5 0 0 1 6.5 5Z" />
-              <path d="M8 13h.01M12 13h.01M16 13h.01M8 16.5h.01M12 16.5h.01" />
-            </svg>
-          </button>
-        )}
-        {currentView === 'diary' ? (
-          <button
-            className="icon-button"
-            type="button"
-            aria-label="打开日记列表"
-            onClick={openDiaryList}
-          >
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M6.5 4.5h11A2.5 2.5 0 0 1 20 7v10A2.5 2.5 0 0 1 17.5 19.5h-11A2.5 2.5 0 0 1 4 17V7A2.5 2.5 0 0 1 6.5 4.5Z" />
-              <path d="M8 9h8M8 12h8M8 15h5" />
-            </svg>
-          </button>
-        ) : (
-          showDiaryButton && (
-            <button
-              className={hasSelectedDiary ? 'icon-button icon-button--diary-filled' : 'icon-button'}
-              type="button"
-              aria-label="打开日记"
-              onClick={goToDiary}
-            >
-              <svg aria-hidden="true" viewBox="0 0 24 24">
-                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z" />
+      <div className="win-actions">
+        {isSubView ? (
+          <>
+            {currentView === 'diary' && featureSettings.diaryEnabled && (
+              <button
+                className="icon-btn"
+                type="button"
+                aria-label="全部日记"
+                onClick={openDiaryList}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6.5 4.5h11A2.5 2.5 0 0 1 20 7v10a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17V7a2.5 2.5 0 0 1 2.5-2.5Z" />
+                  <path d="M8 9h8M8 12h8M8 15h5" />
+                </svg>
+              </button>
+            )}
+            <button className="icon-btn" type="button" aria-label="回到今天" onClick={() => onTabChange('today')}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 10.5 12 4l8 6.5" />
+                <path d="M6.5 9.5V20h11V9.5" />
               </svg>
             </button>
-          )
-        )}
-        {showSettingsButton && (
-          <button
-            className="icon-button"
-            type="button"
-            aria-label="打开设置"
-            onClick={goToSettings}
-          >
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" />
-              <path d="M19.4 15a1.8 1.8 0 0 0 .36 1.98l.05.05a2.1 2.1 0 0 1-2.97 2.97l-.05-.05a1.8 1.8 0 0 0-1.98-.36 1.8 1.8 0 0 0-1.09 1.65V21a2.1 2.1 0 0 1-4.2 0v-.07a1.8 1.8 0 0 0-1.09-1.65 1.8 1.8 0 0 0-1.98.36l-.05.05a2.1 2.1 0 0 1-2.97-2.97l.05-.05A1.8 1.8 0 0 0 4.6 15a1.8 1.8 0 0 0-1.65-1.09H3a2.1 2.1 0 0 1 0-4.2h.07A1.8 1.8 0 0 0 4.72 8.6a1.8 1.8 0 0 0-.36-1.98l-.05-.05A2.1 2.1 0 0 1 7.28 3.6l.05.05A1.8 1.8 0 0 0 9.31 4a1.8 1.8 0 0 0 1.09-1.65V2.3a2.1 2.1 0 0 1 4.2 0v.07A1.8 1.8 0 0 0 15.69 4a1.8 1.8 0 0 0 1.98-.36l.05-.05a2.1 2.1 0 0 1 2.97 2.97l-.05.05a1.8 1.8 0 0 0-.36 1.98 1.8 1.8 0 0 0 1.65 1.09H22a2.1 2.1 0 0 1 0 4.2h-.07A1.8 1.8 0 0 0 19.4 15Z" />
-            </svg>
-          </button>
+          </>
+        ) : (
+          <>
+            {tab === 'today' && featureSettings.calendarEnabled && (
+              <button className="icon-btn" type="button" aria-label="打开日历" onClick={goToCalendar}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="4" y="5.5" width="16" height="14.5" rx="3" />
+                  <path d="M4 10h16M8.5 3.8v3.4M15.5 3.8v3.4" />
+                </svg>
+              </button>
+            )}
+            {tab === 'today' && featureSettings.diaryEnabled && (
+              <button
+                className="icon-btn"
+                type="button"
+                aria-label="打开日记"
+                onClick={() => openDiaryDate(todayKey)}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 20.4 4.9 13.3a4.6 4.6 0 0 1 6.5-6.5l.6.6.6-.6a4.6 4.6 0 0 1 6.5 6.5Z" />
+                </svg>
+              </button>
+            )}
+            <button
+              className={githubSyncStatus.state === 'syncing' ? 'icon-btn is-spinning' : 'icon-btn'}
+              type="button"
+              aria-label="立即同步"
+              title={githubSyncStatus.message}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => void syncGitHubNow()}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 11a8 8 0 0 0-13.7-4.6L4 8.6" />
+                <path d="M4 4v4.6h4.6" />
+                <path d="M4 13a8 8 0 0 0 13.7 4.6L20 15.4" />
+                <path d="M20 20v-4.6h-4.6" />
+              </svg>
+            </button>
+            <button className="icon-btn" type="button" aria-label="设置" onClick={goToSettings}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 8h5.2" />
+                <circle cx="11.6" cy="8" r="2.2" />
+                <path d="M13.8 8H20" />
+                <path d="M4 16h8.2" />
+                <circle cx="14.6" cy="16" r="2.2" />
+                <path d="M16.8 16H20" />
+              </svg>
+            </button>
+          </>
         )}
       </div>
     </header>

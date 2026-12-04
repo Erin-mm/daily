@@ -14,6 +14,13 @@ release
 *.local
 .history
 
+# Local work data
+.workbuddy/
+
+# Stray build artifacts in project root
+/index-*.js
+/index-*.css
+
 # Editor directories and files
 .cursor/rules
 .vscode/*

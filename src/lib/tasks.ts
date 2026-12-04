@@ -6,7 +6,7 @@ export const DEFAULT_FEATURE_SETTINGS: FeatureSettings = {
   diaryEnabled: false,
 }
 
-export function createTask(text: string, recurringRuleId?: string): TodoTask {
+export function createTask(text: string, recurringRuleId?: string, fishMinutes?: number): TodoTask {
   const now = new Date().toISOString()
 
   return {
@@ -16,6 +16,7 @@ export function createTask(text: string, recurringRuleId?: string): TodoTask {
     createdAt: now,
     updatedAt: now,
     ...(recurringRuleId ? { recurringRuleId } : {}),
+    ...(fishMinutes && fishMinutes > 0 ? { fishMinutes } : {}),
   }
 }
 

@@ -11,3 +11,38 @@ contextBridge.exposeInMainWorld('todoStore', {
   setAutoLaunch: (enabled) => ipcRenderer.invoke('settings:autoLaunch:set', enabled),
   setDockBadge: (count) => ipcRenderer.invoke('dock:set-badge', count),
 });
+
+contextBridge.exposeInMainWorld('dailyDesktop', {
+  loadWork: () => ipcRenderer.invoke('work:load'),
+  saveWork: (data) => ipcRenderer.invoke('work:save', data),
+  onWorkChanged: (listener) => {
+    const handler = (_event, data) => listener(data);
+    ipcRenderer.on('work:changed', handler);
+    return () => ipcRenderer.removeListener('work:changed', handler);
+  },
+  loadProfile: () => ipcRenderer.invoke('profile:load'),
+  saveProfile: (data) => ipcRenderer.invoke('profile:save', data),
+  loadSyncSettings: () => ipcRenderer.invoke('sync:load-settings'),
+  saveSyncSettings: (data) => ipcRenderer.invoke('sync:save-settings', data),
+  onProfileChanged: (listener) => {
+    const handler = (_event, data) => listener(data);
+    ipcRenderer.on('profile:changed', handler);
+    return () => ipcRenderer.removeListener('profile:changed', handler);
+  },
+  openMainWindow: (options) => ipcRenderer.invoke('window:open-main', options),
+  onNavigate: (listener) => {
+    const handler = (_event, view) => listener(view);
+    ipcRenderer.on('app:navigate', handler);
+    return () => ipcRenderer.removeListener('app:navigate', handler);
+  },
+  closeWidget: () => ipcRenderer.invoke('widget:close'),
+  getWidgetState: () => ipcRenderer.invoke('widget:get-state'),
+  setWidgetCollapsed: (collapsed) => ipcRenderer.invoke('widget:set-collapsed', collapsed),
+  setWidgetVisible: (visible) => ipcRenderer.invoke('widget:set-visible', visible),
+  setWidgetAlwaysOnTop: (always) => ipcRenderer.invoke('widget:set-always-on-top', always),
+  exportOvertimeCsv: (csv) => ipcRenderer.invoke('work:export-csv', csv),
+  readWeekly: () => ipcRenderer.invoke('weekly:read'),
+  generateWeekly: () => ipcRenderer.invoke('weekly:generate'),
+  openPath: (target) => ipcRenderer.invoke('system:open-path', target),
+  copyText: (text) => ipcRenderer.invoke('system:copy-text', text),
+});

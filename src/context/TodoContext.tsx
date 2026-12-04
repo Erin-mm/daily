@@ -20,6 +20,7 @@ import {
   saveGitHubSyncSettings,
 } from '../lib/githubSync'
 import { formatStoreError, loadDiaries, loadTasks, saveDiaries, saveTasks } from '../lib/store'
+import { DEFAULT_PROFILE, loadProfile, normalizeProfile, saveProfile } from '../lib/profile'
 import { mergeAppData, mergeDiarySyncData } from '../lib/syncMerge'
 import { formatSelectedDateTitle, type HeaderTitle } from '../lib/format'
 import { fromDateKey, getMonthDays, isPastDate, toDateKey } from '../lib/date'
@@ -37,19 +38,38 @@ import {
   pruneExpiredRecurringTasks,
   rollOverIncompleteTasks,
 } from '../lib/tasks'
+import {
+  buildOvertimeCsv,
+  createWorkData,
+  getOvertimeMinutesAt,
+  getShiftStats,
+  sumTaskFishMinutes,
+  mergeWorkData,
+  normalizeWorkData,
+  normalizeWorkSettings,
+} from '../lib/work'
+import { loadWork, saveWork } from '../lib/workStore'
 import type {
   AppData,
+  CompUse,
   DailyBackup,
   DiarySyncData,
   FeatureSettings,
   GitHubSyncSettings,
   GitHubSyncStatus,
+  OvertimeEntry,
   RecurringRule,
   TasksByDate,
   TodoTask,
+  UserProfile,
+  WorkData,
+  WorkDay,
+  WorkSettings,
 } from '../types/electron'
 
 const DIARY_SAVE_DEBOUNCE_MS = 350
+const WORK_SAVE_DEBOUNCE_MS = 400
+const PROFILE_SAVE_DEBOUNCE_MS = 500
 const GITHUB_SYNC_DEBOUNCE_MS = 5000
 
 function getErrorMessage(error: unknown) {
@@ -64,6 +84,30 @@ function prepareAppDataForToday(data: AppData, todayKey = toDateKey(new Date()))
       data.recurringRules,
       todayKey,
     ),
+  }
+}
+
+const isWidgetWindow =
+  typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('widget')
+
+function withDay(
+  work: WorkData,
+  dateKey: string,
+  updater: (day: WorkDay) => WorkDay,
+): WorkData {
+  const base: WorkDay = work.days[dateKey] ?? {
+    dateKey,
+    fishMinutes: 0,
+    idleMinutes: 0,
+    updatedAt: new Date(0).toISOString(),
+  }
+
+  return {
+    ...work,
+    days: {
+      ...work.days,
+      [dateKey]: updater(base),
+    },
   }
 }
 
@@ -94,7 +138,7 @@ function isDailyBackup(value: unknown): value is DailyBackup {
   const backup = value as Partial<DailyBackup>
   return (
     backup.format === 'daily-backup' &&
-    backup.version === 1 &&
+    (backup.version === 1 || backup.version === 2) &&
     Boolean(backup.tasks) &&
     Boolean(backup.diaries)
   )
@@ -115,6 +159,8 @@ type TodoContextValue = {
   monthDays: (Date | null)[]
   calendarMonth: Date
   tasksByDate: TasksByDate
+  todayCompletedCount: number
+  todayFishMinutes: number
   recurringRules: RecurringRule[]
   newTask: string
   autoLaunchEnabled: boolean
@@ -142,7 +188,8 @@ type TodoContextValue = {
   moveMonth: (step: number) => void
   getCalendarDayIndicator: (dateKey: string) => 'complete' | 'future' | null
   handleAddTask: (event: FormEvent<HTMLFormElement>) => void
-  toggleTask: (taskId: string) => void
+  toggleTask: (taskId: string, fishMinutes?: number) => void
+  setTaskFishMinutes: (taskId: string, fishMinutes: number) => void
   deleteTask: (taskId: string) => void
   toggleBatchWeekday: (weekday: number) => void
   setBatchReminderTime: (time: string) => void
@@ -156,12 +203,28 @@ type TodoContextValue = {
   importBackup: () => Promise<void>
   syncGitHubNow: () => Promise<void>
   hasBatchSchedule: (task: TodoTask) => boolean
+  work: WorkData
+  isWorkLoaded: boolean
+  profile: UserProfile
+  updateProfile: (patch: { name?: string; avatar?: string }) => void
+  updateWorkSettings: (patch: Partial<WorkSettings>) => void
+  clockIn: () => void
+  clockOut: () => void
+  addOvertime: (input: { dateKey: string; hours: number; note?: string }) => void
+  useCompTime: (minutes: number) => void
+  exportOvertimeCsv: () => Promise<void>
 }
 
 const TodoContext = createContext<TodoContextValue | null>(null)
 const EMPTY_TASKS: TodoTask[] = []
 
-export function TodoProvider({ children }: { children: ReactNode }) {
+export function TodoProvider({
+  children,
+  syncEnabled = true,
+}: {
+  children: ReactNode
+  syncEnabled?: boolean
+}) {
   const [tasksByDate, setTasksByDate] = useState<TasksByDate>({})
   const [recurringRules, setRecurringRules] = useState<RecurringRule[]>([])
   const [selectedDate, setSelectedDate] = useState(() => toDateKey(new Date()))
@@ -172,7 +235,7 @@ export function TodoProvider({ children }: { children: ReactNode }) {
   const [autoLaunchEnabled, setAutoLaunchEnabled] = useState(false)
   const [featureSettings, setFeatureSettings] = useState<FeatureSettings>(DEFAULT_FEATURE_SETTINGS)
   const [githubSyncSettings, setGitHubSyncSettings] = useState<GitHubSyncSettings>(() =>
-    loadGitHubSyncSettings(),
+    normalizeGitHubSyncSettings(null),
   )
   const [githubSyncStatus, setGitHubSyncStatus] = useState<GitHubSyncStatus>({
     state: 'idle',
@@ -188,16 +251,35 @@ export function TodoProvider({ children }: { children: ReactNode }) {
   )
   const [isLoaded, setIsLoaded] = useState(false)
   const [isDiaryLoaded, setIsDiaryLoaded] = useState(false)
+  const [work, setWork] = useState<WorkData>(() => createWorkData())
+  const [isWorkLoaded, setIsWorkLoaded] = useState(false)
+  const [profile, setProfile] = useState<UserProfile>(() => ({ ...DEFAULT_PROFILE }))
+  const [isProfileLoaded, setIsProfileLoaded] = useState(false)
   const [error, setError] = useState('')
   const [diaryError, setDiaryError] = useState('')
   const navigationHistoryRef = useRef<NavigationSnapshot[]>([])
   const skipDiarySaveRef = useRef(true)
+  const skipWorkSaveRef = useRef(true)
+  const skipProfileSaveRef = useRef(true)
+  const workRef = useRef(work)
+  workRef.current = work
+  const githubSyncSettingsRef = useRef(githubSyncSettings)
+  githubSyncSettingsRef.current = githubSyncSettings
   const skipNextAutoSyncRef = useRef(false)
   const isGitHubSyncingRef = useRef(false)
   const hasQueuedGitHubSyncRef = useRef(false)
 
   const todayKey = toDateKey(new Date())
   const selectedTasks = (tasksByDate[selectedDate] ?? EMPTY_TASKS).filter((task) => !task.deletedAt)
+  const todayCompletedCount = useMemo(
+    () =>
+      (tasksByDate[todayKey] ?? []).filter((task) => task.completed && !task.deletedAt).length,
+    [tasksByDate, todayKey],
+  )
+  const todayFishMinutes = useMemo(
+    () => sumTaskFishMinutes(tasksByDate[todayKey], work.settings),
+    [tasksByDate, todayKey, work.settings],
+  )
   const isReadOnlyDate = isPastDate(selectedDate)
   const batchTask = useMemo(
     () => selectedTasks.find((task) => task.id === batchTaskId) ?? null,
@@ -257,20 +339,24 @@ export function TodoProvider({ children }: { children: ReactNode }) {
 
     async function initializeData() {
       try {
-        const syncSettings = loadGitHubSyncSettings()
-        const [storedTasks, autoLaunch] = await Promise.all([
+        const syncSettings = await loadGitHubSyncSettings()
+        const [storedTasks, autoLaunch, storedWork, storedProfile] = await Promise.all([
           loadTasks(),
           window.todoStore?.getAutoLaunch(),
+          loadWork(),
+          loadProfile(),
         ])
         const storedDiaries = normalizeDiarySyncData(await loadDiaries())
 
         let nextTasks = normalizeAppData(storedTasks)
         let nextDiarySync = storedDiaries
+        let nextWork = normalizeWorkData(storedWork)
+        const nextProfile = normalizeProfile(storedProfile)
         let nextSyncStatus: GitHubSyncStatus = syncSettings.enabled
           ? { state: 'idle', message: '等待同步' }
           : { state: 'idle', message: '未开启同步' }
 
-        if (hasGitHubSyncCredentials(syncSettings)) {
+        if (syncEnabled && hasGitHubSyncCredentials(syncSettings)) {
           try {
             nextSyncStatus = { state: 'syncing', message: '正在从 GitHub 拉取' }
             if (isMounted) {
@@ -282,14 +368,17 @@ export function TodoProvider({ children }: { children: ReactNode }) {
             nextTasks = mergeAppData(nextTasks, remoteData.tasks)
             nextTasks = prepareAppDataForToday(nextTasks)
             nextDiarySync = mergeDiarySyncData(nextDiarySync, remoteData.diaries)
+            nextWork = mergeWorkData(nextWork, remoteData.work)
 
             await Promise.all([
               saveTasks(pruneAppDataForStorage(nextTasks)),
               saveDiaries(nextDiarySync),
+              saveWork(nextWork),
             ])
             await pushGitHubData(syncSettings, {
               tasks: pruneAppDataForStorage(nextTasks),
               diaries: nextDiarySync,
+              work: nextWork,
             })
             nextSyncStatus = {
               state: 'success',
@@ -315,6 +404,10 @@ export function TodoProvider({ children }: { children: ReactNode }) {
           setFeatureSettings(nextTasks.featureSettings)
           setTasksByDate(nextTasks.tasksByDate)
           setDiarySyncData(nextDiarySync)
+          setWork(nextWork)
+          setIsWorkLoaded(true)
+          setProfile(nextProfile)
+          setIsProfileLoaded(true)
           setDiaryError('')
 
           if (typeof autoLaunch === 'boolean') {
@@ -323,6 +416,10 @@ export function TodoProvider({ children }: { children: ReactNode }) {
         }
       } catch (loadError) {
         console.error(loadError)
+        if (isMounted) {
+          setIsWorkLoaded(true)
+          setIsProfileLoaded(true)
+        }
         setError(formatStoreError(loadError, 'load', 'tasks'))
       } finally {
         if (isMounted) {
@@ -337,7 +434,7 @@ export function TodoProvider({ children }: { children: ReactNode }) {
     return () => {
       isMounted = false
     }
-  }, [])
+  }, [syncEnabled])
 
   useEffect(() => {
     if (!isLoaded) {
@@ -418,6 +515,82 @@ export function TodoProvider({ children }: { children: ReactNode }) {
     }
   }, [diarySyncData, isDiaryLoaded])
 
+  useEffect(() => {
+    if (!isWorkLoaded) {
+      return
+    }
+
+    if (skipWorkSaveRef.current) {
+      skipWorkSaveRef.current = false
+      return
+    }
+
+    const timer = window.setTimeout(() => {
+      void saveWork(work).catch((saveError) => {
+        console.error(saveError)
+        setError(formatStoreError(saveError, 'save', 'tasks'))
+      })
+    }, WORK_SAVE_DEBOUNCE_MS)
+
+    return () => {
+      window.clearTimeout(timer)
+    }
+  }, [work, isWorkLoaded])
+
+  useEffect(() => {
+    if (!isProfileLoaded) {
+      return
+    }
+
+    if (skipProfileSaveRef.current) {
+      skipProfileSaveRef.current = false
+      return
+    }
+
+    const timer = window.setTimeout(() => {
+      void saveProfile(profile).catch((saveError) => {
+        console.error(saveError)
+        setError(formatStoreError(saveError, 'save', 'tasks'))
+      })
+    }, PROFILE_SAVE_DEBOUNCE_MS)
+
+    return () => {
+      window.clearTimeout(timer)
+    }
+  }, [profile, isProfileLoaded])
+
+  useEffect(() => {
+    if (!window.dailyDesktop?.onWorkChanged) {
+      return
+    }
+
+    return window.dailyDesktop.onWorkChanged((remote) => {
+      skipWorkSaveRef.current = true
+      setWork((current) => mergeWorkData(current, remote))
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!window.dailyDesktop?.onProfileChanged) {
+      return
+    }
+
+    return window.dailyDesktop.onProfileChanged((remote) => {
+      skipProfileSaveRef.current = true
+      setProfile(normalizeProfile(remote))
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!isWorkLoaded || !window.dailyDesktop?.setWidgetVisible || isWidgetWindow) {
+      return
+    }
+
+    void window.dailyDesktop.setWidgetAlwaysOnTop(work.settings.widgetAlwaysOnTop)
+    void window.dailyDesktop.setWidgetVisible(work.settings.widgetEnabled)
+  }, [isWorkLoaded, work.settings.widgetAlwaysOnTop, work.settings.widgetEnabled])
+
+
   const pushCurrentDataToGitHub = useCallback(
     async (statusMessage: string) => {
       if (isGitHubSyncingRef.current) {
@@ -445,6 +618,7 @@ export function TodoProvider({ children }: { children: ReactNode }) {
         await pushGitHubData(githubSyncSettings, {
           tasks: pruneAppDataForStorage({ tasksByDate, recurringRules, featureSettings }),
           diaries: diarySyncData,
+          work: workRef.current,
         })
 
         setGitHubSyncStatus({
@@ -465,10 +639,24 @@ export function TodoProvider({ children }: { children: ReactNode }) {
     [diarySyncData, featureSettings, githubSyncSettings, recurringRules, tasksByDate],
   )
 
+  const workSyncKey = useMemo(
+    () =>
+      JSON.stringify({
+        settings: work.settings,
+        settingsUpdatedAt: work.settingsUpdatedAt,
+        overtime: work.overtime.map((entry) => [entry.id, entry.updatedAt]),
+        compUses: work.compUses.map((entry) => [entry.id, entry.updatedAt]),
+        days: Object.values(work.days).map((day) => [day.dateKey, day.clockInAt, day.clockOutAt]),
+      }),
+    [work],
+  )
+
   useEffect(() => {
     if (
       !isLoaded ||
       !isDiaryLoaded ||
+      !isWorkLoaded ||
+      !syncEnabled ||
       !githubSyncSettings.autoSyncEnabled ||
       !hasGitHubSyncCredentials(githubSyncSettings)
     ) {
@@ -500,7 +688,10 @@ export function TodoProvider({ children }: { children: ReactNode }) {
     githubSyncRetryTick,
     isDiaryLoaded,
     isLoaded,
+    isWorkLoaded,
     pushCurrentDataToGitHub,
+    syncEnabled,
+    workSyncKey,
   ])
 
   const updateDiary = useCallback(
@@ -541,6 +732,155 @@ export function TodoProvider({ children }: { children: ReactNode }) {
     },
     [selectedDate],
   )
+
+  const updateWorkSettings = useCallback((patch: Partial<WorkSettings>) => {
+    setWork((current) => ({
+      ...current,
+      settings: normalizeWorkSettings({ ...current.settings, ...patch }),
+      settingsUpdatedAt: new Date().toISOString(),
+    }))
+  }, [])
+
+  const updateProfile = useCallback((patch: { name?: string; avatar?: string }) => {
+    setProfile((current) => ({
+      ...current,
+      ...patch,
+      updatedAt: new Date().toISOString(),
+    }))
+  }, [])
+
+  const clockIn = useCallback(() => {
+    const now = new Date()
+    const dateKey = toDateKey(now)
+
+    setWork((current) => {
+      const day = current.days[dateKey]
+      if (day?.clockInAt && !day.clockOutAt) {
+        return current
+      }
+
+      return withDay(current, dateKey, (base) => ({
+        ...base,
+        clockInAt: now.toISOString(),
+        clockOutAt: undefined,
+        updatedAt: now.toISOString(),
+      }))
+    })
+  }, [])
+
+  const clockOut = useCallback(() => {
+    const now = new Date()
+    const dateKey = toDateKey(now)
+
+    setWork((current) => {
+      const day = current.days[dateKey]
+      if (day?.clockOutAt) {
+        return current
+      }
+
+      const stats = getShiftStats(current, now)
+      if (!stats.clockInAt) {
+        return current
+      }
+
+      const overtimeMinutes = getOvertimeMinutesAt(now, current.settings)
+      const next = withDay(current, dateKey, (base) => ({
+        ...base,
+        clockInAt: base.clockInAt ?? stats.clockInAt?.toISOString(),
+        clockOutAt: now.toISOString(),
+        updatedAt: now.toISOString(),
+      }))
+
+      if (overtimeMinutes <= 0) {
+        return next
+      }
+
+      const id = `ot-${dateKey}`
+      if (next.overtime.some((entry) => entry.id === id && !entry.deletedAt)) {
+        return next
+      }
+
+      const entry: OvertimeEntry = {
+        id,
+        dateKey,
+        minutes: overtimeMinutes,
+        clockOutAt: now.toISOString(),
+        createdAt: now.toISOString(),
+        updatedAt: now.toISOString(),
+      }
+
+      return { ...next, overtime: [...next.overtime, entry] }
+    })
+
+  }, [])
+
+  const addOvertime = useCallback(
+    (input: { dateKey: string; hours: number; note?: string }) => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(input.dateKey) || !Number.isFinite(input.hours)) {
+        return
+      }
+
+      const minutes = Math.round(input.hours * 60)
+      if (minutes <= 0) {
+        return
+      }
+
+      const now = new Date()
+      const clockOutAt = new Date(`${input.dateKey}T17:00:00`)
+      clockOutAt.setMinutes(clockOutAt.getMinutes() + minutes)
+
+      setWork((current) => ({
+        ...current,
+        overtime: [
+          ...current.overtime,
+          {
+            id: crypto.randomUUID(),
+            dateKey: input.dateKey,
+            minutes,
+            clockOutAt: clockOutAt.toISOString(),
+            ...(input.note?.trim() ? { note: input.note.trim() } : {}),
+            createdAt: now.toISOString(),
+            updatedAt: now.toISOString(),
+          },
+        ],
+      }))
+    },
+    [],
+  )
+
+  const useCompTime = useCallback((minutes: number) => {
+    if (!Number.isFinite(minutes) || minutes <= 0) {
+      return
+    }
+
+    const now = new Date()
+    const entry: CompUse = {
+      id: crypto.randomUUID(),
+      dateKey: toDateKey(now),
+      minutes: Math.round(minutes),
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    }
+
+    setWork((current) => ({ ...current, compUses: [...current.compUses, entry] }))
+  }, [])
+
+  const exportOvertimeCsv = useCallback(async () => {
+    const csv = buildOvertimeCsv(workRef.current)
+
+    if (!window.dailyDesktop?.exportOvertimeCsv) {
+      setError('当前环境不支持导出 CSV')
+      return
+    }
+
+    try {
+      await window.dailyDesktop.exportOvertimeCsv(csv)
+      setError('')
+    } catch (exportError) {
+      console.error(exportError)
+      setError(`导出加班记录失败：${getErrorMessage(exportError)}`)
+    }
+  }, [])
 
   const getNavigationSnapshot = useCallback(
     (): NavigationSnapshot => ({
@@ -687,31 +1027,85 @@ export function TodoProvider({ children }: { children: ReactNode }) {
   )
 
   const toggleTask = useCallback(
-    (taskId: string) => {
+    (taskId: string, fishMinutes?: number) => {
       const now = new Date().toISOString()
+      const task = tasksByDate[selectedDate]?.find((item) => item.id === taskId)
+      const minutes = fishMinutes != null && fishMinutes > 0 ? Math.round(fishMinutes) : undefined
+
       updateSelectedTasks((tasks) =>
-        tasks.map((task) =>
-          task.id === taskId
-            ? { ...task, completed: !task.completed, updatedAt: now }
-            : task,
+        tasks.map((item) => {
+          if (item.id !== taskId) {
+            return item
+          }
+
+          if (item.completed) {
+            return { ...item, completed: false, updatedAt: now }
+          }
+
+          const next: TodoTask = { ...item, completed: true, updatedAt: now }
+          if (minutes) {
+            next.fishMinutes = minutes
+          }
+          return next
+        }),
+      )
+
+      // 重复任务记住这次的耗时，明天生成时默认沿用
+      if (minutes && task?.recurringRuleId) {
+        setRecurringRules((rules) =>
+          rules.map((rule) =>
+            rule.id === task.recurringRuleId
+              ? { ...rule, fishMinutes: minutes, updatedAt: now }
+              : rule,
+          ),
+        )
+      }
+    },
+    [selectedDate, tasksByDate, updateSelectedTasks],
+  )
+
+  const setTaskFishMinutes = useCallback(
+    (taskId: string, fishMinutes: number) => {
+      if (!Number.isFinite(fishMinutes) || fishMinutes <= 0) {
+        return
+      }
+
+      const now = new Date().toISOString()
+      const minutes = Math.min(480, Math.round(fishMinutes))
+      const task = tasksByDate[selectedDate]?.find((item) => item.id === taskId)
+
+      updateSelectedTasks((tasks) =>
+        tasks.map((item) =>
+          item.id === taskId ? { ...item, fishMinutes: minutes, updatedAt: now } : item,
         ),
       )
+
+      if (task?.recurringRuleId) {
+        setRecurringRules((rules) =>
+          rules.map((rule) =>
+            rule.id === task.recurringRuleId
+              ? { ...rule, fishMinutes: minutes, updatedAt: now }
+              : rule,
+          ),
+        )
+      }
     },
-    [updateSelectedTasks],
+    [selectedDate, tasksByDate, updateSelectedTasks],
   )
 
   const deleteTask = useCallback(
     (taskId: string) => {
       const now = new Date().toISOString()
+      const task = tasksByDate[selectedDate]?.find((item) => item.id === taskId)
+      if (!task) {
+        return
+      }
       updateSelectedTasks((tasks) =>
-        tasks.map((task) =>
-          task.id === taskId && task.completed
-            ? { ...task, deletedAt: now, updatedAt: now }
-            : task,
+        tasks.map((item) =>
+          item.id === taskId ? { ...item, deletedAt: now, updatedAt: now } : item,
         ),
       )
-      const task = tasksByDate[selectedDate]?.find((item) => item.id === taskId)
-      if (task?.completed) {
+      if (task.recurringRuleId) {
         setRecurringRules((rules) => rules.filter((rule) => rule.taskId !== taskId))
       }
     },
@@ -859,20 +1253,21 @@ export function TodoProvider({ children }: { children: ReactNode }) {
 
   const handleGitHubSyncSettingChange = useCallback(
     (setting: keyof GitHubSyncSettings, value: string | boolean) => {
-      setGitHubSyncSettings((current) => {
-        const next = normalizeGitHubSyncSettings({
-          ...current,
-          [setting]: value,
-        })
+      const next = normalizeGitHubSyncSettings({
+        ...githubSyncSettingsRef.current,
+        [setting]: value,
+      })
 
-        saveGitHubSyncSettings(next)
-        setGitHubSyncStatus(
-          next.enabled
-            ? { state: 'idle', message: '等待同步' }
-            : { state: 'idle', message: '未开启同步' },
-        )
+      githubSyncSettingsRef.current = next
+      setGitHubSyncSettings(next)
+      setGitHubSyncStatus(
+        next.enabled
+          ? { state: 'idle', message: '等待同步' }
+          : { state: 'idle', message: '未开启同步' },
+      )
 
-        return next
+      void saveGitHubSyncSettings(next).catch((error) => {
+        console.error('保存同步设置失败:', error)
       })
     },
     [],
@@ -888,10 +1283,11 @@ export function TodoProvider({ children }: { children: ReactNode }) {
       setBackupStatus({ state: 'idle', message: '正在准备备份…' })
       const backup: DailyBackup = {
         format: 'daily-backup',
-        version: 1,
+        version: 2,
         exportedAt: new Date().toISOString(),
         tasks: pruneAppDataForStorage({ tasksByDate, recurringRules, featureSettings }),
         diaries: diarySyncData,
+        work,
       }
       const result = await window.todoStore.exportBackup(backup)
 
@@ -915,7 +1311,7 @@ export function TodoProvider({ children }: { children: ReactNode }) {
       return
     }
 
-    const confirmed = window.confirm('导入备份会覆盖当前本机的任务和日记，是否继续？')
+    const confirmed = window.confirm('导入备份会覆盖当前本机的任务、日记和工时记录，是否继续？')
     if (!confirmed) {
       return
     }
@@ -934,15 +1330,22 @@ export function TodoProvider({ children }: { children: ReactNode }) {
 
       const importedPayload = prepareAppDataForToday(normalizeAppData(result.data.tasks))
       const importedDiaries = normalizeDiarySyncData(result.data.diaries)
+      const importedWork = result.data.work ? normalizeWorkData(result.data.work) : workRef.current
 
-      await Promise.all([saveTasks(importedPayload), saveDiaries(importedDiaries)])
+      await Promise.all([
+        saveTasks(importedPayload),
+        saveDiaries(importedDiaries),
+        saveWork(importedWork),
+      ])
 
       skipDiarySaveRef.current = true
+      skipWorkSaveRef.current = true
       skipNextAutoSyncRef.current = true
       setTasksByDate(importedPayload.tasksByDate)
       setRecurringRules(importedPayload.recurringRules)
       setFeatureSettings(importedPayload.featureSettings)
       setDiarySyncData(importedDiaries)
+      setWork(importedWork)
       setError('')
       setDiaryError('')
       setBackupStatus({ state: 'success', message: '备份已导入' })
@@ -955,7 +1358,7 @@ export function TodoProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const syncGitHubNow = useCallback(async () => {
+  const performGitHubSync = useCallback(async () => {
     if (!hasGitHubSyncCredentials(githubSyncSettings)) {
       setGitHubSyncStatus({
         state: 'error',
@@ -987,18 +1390,26 @@ export function TodoProvider({ children }: { children: ReactNode }) {
         remoteData.tasks,
       )
       const nextDiarySync = mergeDiarySyncData(diarySyncData, remoteData.diaries)
+      const nextWork = mergeWorkData(work, remoteData.work)
       const syncedPayload = prepareAppDataForToday(nextTasks)
 
       skipNextAutoSyncRef.current = true
+      skipWorkSaveRef.current = true
       setTasksByDate(syncedPayload.tasksByDate)
       setRecurringRules(nextTasks.recurringRules)
       setFeatureSettings(nextTasks.featureSettings)
       setDiarySyncData(nextDiarySync)
+      setWork(nextWork)
 
-      await Promise.all([saveTasks(syncedPayload), saveDiaries(nextDiarySync)])
+      await Promise.all([
+        saveTasks(syncedPayload),
+        saveDiaries(nextDiarySync),
+        saveWork(nextWork),
+      ])
       await pushGitHubData(githubSyncSettings, {
         tasks: syncedPayload,
         diaries: nextDiarySync,
+        work: nextWork,
       })
 
       setGitHubSyncStatus({
@@ -1021,7 +1432,24 @@ export function TodoProvider({ children }: { children: ReactNode }) {
     githubSyncSettings,
     recurringRules,
     tasksByDate,
+    work,
   ])
+
+  // 同步期间无论按钮抢焦点还是状态文案撑高布局，都把滚动位置原样还回去，避免页面「往上飞」。
+  const syncGitHubNow = useCallback(async () => {
+    const scroller = document.querySelector<HTMLElement>('.win-body')
+    const savedTop = scroller?.scrollTop
+
+    try {
+      await performGitHubSync()
+    } finally {
+      if (scroller && savedTop != null) {
+        window.requestAnimationFrame(() => {
+          scroller.scrollTop = savedTop
+        })
+      }
+    }
+  }, [performGitHubSync])
 
   const hasBatchScheduleForTask = useCallback(
     (task: TodoTask) => {
@@ -1047,6 +1475,8 @@ export function TodoProvider({ children }: { children: ReactNode }) {
       monthDays,
       calendarMonth,
       tasksByDate,
+      todayCompletedCount,
+      todayFishMinutes,
       recurringRules,
       newTask,
       autoLaunchEnabled,
@@ -1075,6 +1505,7 @@ export function TodoProvider({ children }: { children: ReactNode }) {
       getCalendarDayIndicator,
       handleAddTask,
       toggleTask,
+      setTaskFishMinutes,
       deleteTask,
       toggleBatchWeekday,
       setBatchReminderTime,
@@ -1085,6 +1516,16 @@ export function TodoProvider({ children }: { children: ReactNode }) {
       importBackup,
       syncGitHubNow,
       hasBatchSchedule: hasBatchScheduleForTask,
+      work,
+      isWorkLoaded,
+      updateWorkSettings,
+      clockIn,
+      clockOut,
+      addOvertime,
+      useCompTime,
+      exportOvertimeCsv,
+      profile,
+      updateProfile,
     }),
     [
       autoLaunchEnabled,
@@ -1128,6 +1569,8 @@ export function TodoProvider({ children }: { children: ReactNode }) {
       selectedDate,
       selectedTasks,
       tasksByDate,
+      todayCompletedCount,
+      todayFishMinutes,
       hasSelectedDiary,
       isDiaryReadOnly,
       selectedDiary,
@@ -1137,7 +1580,18 @@ export function TodoProvider({ children }: { children: ReactNode }) {
       syncGitHubNow,
       updateDiary,
       toggleTask,
+      setTaskFishMinutes,
       deleteTask,
+      work,
+      isWorkLoaded,
+      updateWorkSettings,
+      clockIn,
+      clockOut,
+      addOvertime,
+      useCompTime,
+      exportOvertimeCsv,
+      profile,
+      updateProfile,
     ],
   )
 

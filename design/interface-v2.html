@@ -1,0 +1,947 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Daily · 界面提案 v2</title>
+<style>
+  :root {
+    /* 沿用现有应用的浅冷灰底 + 绿，新增两个克制的功能色 */
+    --bg: #f1f5f8;
+    --surface: #f8fafb;
+    --surface-2: #edf2f6;
+    --line: rgba(127, 147, 166, 0.18);
+    --line-soft: rgba(127, 147, 166, 0.1);
+
+    --ink: #28313d;
+    --ink-2: #6f7d8b;
+    --ink-3: #9aa6b2;
+
+    --green: #65a476;
+    --green-ink: #4b8660;
+    --green-wash: rgba(101, 164, 118, 0.12);
+
+    --sun: #e2a94f;
+    --sun-ink: #a97518;
+    --sun-wash: rgba(226, 169, 79, 0.14);
+
+    --coral: #cf7b6c;
+    --coral-ink: #b25c4d;
+    --coral-wash: rgba(207, 123, 108, 0.12);
+
+    --r-lg: 22px;
+    --r-md: 16px;
+    --r-sm: 11px;
+
+    --sh-card: 0 6px 18px rgba(101, 119, 138, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    --sh-win: 0 30px 70px rgba(73, 91, 110, 0.16), 0 0 0 1px rgba(255, 255, 255, 0.6);
+
+    --ui: "PingFang SC", "Hiragino Sans GB", ui-sans-serif, system-ui, sans-serif;
+    --num: ui-rounded, "SF Pro Rounded", "PingFang SC", ui-sans-serif, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    padding: 0 0 64px;
+    background: #eceff2;
+    background-image: radial-gradient(120% 80% at 50% -10%, #f7f9fb 0%, #eaedf0 55%, #e4e8ec 100%);
+    color: var(--ink);
+    font: 14px/1.5 var(--ui);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- 原型外壳（不属于产品界面） ---------- */
+  .stage-head {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; gap: 20px;
+    padding: 14px 28px;
+    background: rgba(236, 239, 242, 0.86);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(127, 147, 166, 0.12);
+  }
+  .stage-brand { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; color: var(--ink-3); text-transform: uppercase; }
+  .switcher { display: flex; gap: 4px; }
+  .switcher button {
+    padding: 6px 13px; border: 0; border-radius: 9px;
+    background: transparent; color: var(--ink-2);
+    font: 500 13px/1 var(--ui); cursor: pointer;
+    transition: background 160ms ease, color 160ms ease;
+  }
+  .switcher button:hover { background: rgba(255, 255, 255, 0.7); }
+  .switcher button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(73, 91, 110, 0.1); }
+  .stage-meta { margin-left: auto; font-size: 12px; color: var(--ink-3); }
+
+  .stage { display: flex; justify-content: center; padding: 40px 20px 0; }
+  .scene { display: none; flex-direction: column; align-items: center; gap: 22px; }
+  .scene.on { display: flex; }
+
+  /* ---------- 主窗口 ---------- */
+  .win {
+    position: relative;
+    width: 420px; height: 700px;
+    display: flex; flex-direction: column;
+    border-radius: 20px;
+    background: var(--bg);
+    box-shadow: var(--sh-win);
+    overflow: hidden;
+  }
+
+  .traffic { position: absolute; top: 18px; left: 20px; display: flex; gap: 8px; }
+  .traffic i { width: 12px; height: 12px; border-radius: 50%; background: #d8dee4; }
+  .traffic i:nth-child(1) { background: #ec6a5e; }
+  .traffic i:nth-child(2) { background: #f4bf4f; }
+  .traffic i:nth-child(3) { background: #61c554; }
+
+  .win-top {
+    flex: 0 0 auto;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 12px;
+    padding: 48px 20px 14px;
+  }
+  .eyebrow { margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--green); text-transform: uppercase; }
+  .win-top h1 { margin: 0; font-size: 25px; line-height: 1.1; font-weight: 700; letter-spacing: -0.01em; }
+  .win-actions { display: flex; gap: 6px; padding-bottom: 2px; }
+  .icon-btn {
+    position: relative; width: 34px; height: 34px;
+    display: grid; place-items: center;
+    border: 1px solid var(--line); border-radius: 11px;
+    background: var(--surface); color: var(--green-ink);
+    box-shadow: var(--sh-card); cursor: pointer;
+    transition: transform 160ms ease, box-shadow 160ms ease;
+  }
+  .icon-btn:hover { transform: translateY(-1px); }
+  .icon-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+  .win-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px 12px; display: flex; flex-direction: column; gap: 9px; }
+  .win-body::-webkit-scrollbar { width: 0; }
+
+  /* ---------- 通用卡片 ---------- */
+  .card {
+    border: 1px solid var(--line); border-radius: var(--r-lg);
+    background: var(--surface); box-shadow: var(--sh-card);
+    padding: 15px 16px;
+  }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .label { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--ink-3); }
+
+  /* ---------- 工时卡 ---------- */
+  .shift-card {
+    border: 1px solid rgba(226, 169, 79, 0.22);
+    border-radius: var(--r-lg);
+    background: linear-gradient(168deg, #fdf8ef 0%, #f9fafb 58%);
+    box-shadow: var(--sh-card);
+    padding: 12px 16px 0;
+  }
+  .shift-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 9px; border-radius: 8px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.02em;
+  }
+  .chip--live { color: var(--green-ink); background: var(--green-wash); }
+  .chip--live::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--green); }
+  .shift-times { font-size: 11px; color: var(--ink-3); }
+
+  .shift-main { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0 10px; }
+  .cd-label { margin: 0 0 2px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--sun-ink); }
+  .cd {
+    margin: 0; font-family: var(--num); font-size: 38px; line-height: 1;
+    font-weight: 600; letter-spacing: -0.02em; color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .cd small { font-size: 15px; font-weight: 600; color: var(--ink-3); letter-spacing: 0; }
+  .cd-sub { margin: 6px 0 0; font-size: 12px; color: var(--ink-2); }
+  .cd-sub strong { color: var(--sun-ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .ring { position: relative; flex: 0 0 auto; width: 76px; height: 76px; }
+  .ring svg { width: 76px; height: 76px; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 6; stroke-linecap: round; }
+  .ring .track { stroke: rgba(133, 153, 173, 0.16); }
+  .ring .arc { stroke: var(--green); transition: stroke-dashoffset 600ms ease; }
+  .ring-num {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    font-family: var(--num); font-size: 15px; font-weight: 600; color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .metrics {
+    display: flex; margin: 0 -16px; border-top: 1px solid rgba(127, 147, 166, 0.12);
+  }
+  .metrics > div { flex: 1; padding: 9px 16px 11px; display: flex; flex-direction: column; gap: 1px; }
+  .metrics > div + div { border-left: 1px solid rgba(127, 147, 166, 0.12); }
+  .metrics span { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: var(--ink-3); }
+  .metrics strong { font-family: var(--num); font-size: 15px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .metrics strong.money { color: var(--sun-ink); }
+  .metrics strong.quiet { color: var(--ink-3); font-weight: 500; }
+
+  /* ---------- 摸鱼指数（工时卡内的一段） ---------- */
+  .fish-row { margin: 0 -16px; padding: 9px 16px 11px; border-top: 1px solid rgba(127, 147, 166, 0.12); }
+  .fish-line { display: flex; align-items: center; gap: 8px; }
+  .fish-num { display: flex; align-items: baseline; gap: 2px; margin: 0; }
+  .fish-num strong { font-family: var(--num); font-size: 19px; font-weight: 600; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .fish-num em { font-style: normal; font-size: 10.5px; color: var(--ink-3); }
+  .badge { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 10.5px; font-weight: 700; color: var(--sun-ink); background: var(--sun-wash); }
+  .fish-say-inline { margin-left: auto; font-size: 11px; color: var(--ink-3); text-align: right; }
+
+  .fish-bar { display: flex; gap: 2px; height: 5px; margin: 9px 0 6px; border-radius: 99px; overflow: hidden; background: rgba(133, 153, 173, 0.12); }
+  .fish-bar i { display: block; height: 100%; }
+  .seg-work { background: var(--green); opacity: 0.85; }
+  .seg-fish { background: var(--sun); }
+  .fish-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 10.5px; color: var(--ink-3); }
+  .fish-meta b { color: var(--ink-2); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .how-btn { margin-left: auto; padding: 0; border: 0; background: transparent; font: 600 10.5px/1 var(--ui); color: var(--ink-2); cursor: pointer; }
+  .how-btn::after { content: ' +'; color: var(--ink-3); }
+  .how-btn[aria-expanded="true"]::after { content: ' −'; }
+  .how-body { margin-top: 8px; padding: 9px 11px; border-radius: 10px; background: var(--surface-2); font-size: 11px; line-height: 1.7; color: var(--ink-2); }
+  .how-body b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  /* ---------- 任务 ---------- */
+  .list-head { display: flex; align-items: baseline; justify-content: space-between; margin: 2px 2px -2px; }
+  .list-head p { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--ink-3); }
+  .list-head span { font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .mini-add { padding: 4px 9px; border: 1px solid var(--line); border-radius: 7px; background: transparent; font: 700 10.5px/1 var(--ui); color: var(--ink-2); cursor: pointer; }
+
+  .task {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border: 1px solid var(--line); border-radius: 13px;
+    background: var(--surface); box-shadow: 0 3px 10px rgba(101, 119, 138, 0.04);
+    font-size: 13.5px; color: var(--ink);
+  }
+  .task .box {
+    flex: 0 0 auto; width: 16px; height: 16px; border-radius: 50%;
+    border: 1.5px solid rgba(127, 147, 166, 0.4); background: var(--bg);
+    display: grid; place-items: center;
+  }
+  .task.done .box { border-color: var(--green); background: var(--green); }
+  .task.done .box::after { content: ''; width: 8px; height: 5px; border-left: 1.6px solid #fff; border-bottom: 1.6px solid #fff; transform: rotate(-45deg) translate(1px, -1px); }
+  .task.done span { color: var(--ink-3); text-decoration: line-through; text-decoration-color: rgba(154, 166, 178, 0.6); }
+  .task span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .task .tag { margin-left: auto; flex: 0 0 auto; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; color: var(--ink-3); }
+
+  .add-task {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px; border: 1px dashed rgba(127, 147, 166, 0.28); border-radius: 13px;
+    color: var(--ink-3); font-size: 13px; background: transparent;
+  }
+
+  /* ---------- 加班 / 日记 行 ---------- */
+  .row-note {
+    display: flex; align-items: center; gap: 9px;
+    padding: 10px 13px; border: 1px solid var(--line-soft); border-radius: 13px;
+    background: var(--surface-2); font-size: 12px; color: var(--ink-2); line-height: 1.45;
+  }
+  .row-note b { color: var(--ink); font-weight: 700; }
+  .row-note .dot { flex: 0 0 auto; width: 6px; height: 6px; border-radius: 50%; background: var(--coral); }
+
+  .diary-row {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 9px 13px; border: 1px solid var(--line); border-radius: 13px;
+    background: var(--surface); box-shadow: 0 3px 10px rgba(101, 119, 138, 0.04);
+    font-size: 13px; color: var(--ink); text-align: left;
+  }
+  .diary-row .heart { flex: 0 0 auto; width: 15px; height: 15px; color: var(--green); }
+  .diary-row .heart svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+  .diary-row .hint { margin-left: auto; font-size: 11.5px; color: var(--ink-3); }
+
+  /* ---------- 底部标签栏 ---------- */
+  .tabs {
+    flex: 0 0 auto; display: flex; align-items: stretch;
+    border-top: 1px solid rgba(127, 147, 166, 0.14);
+    background: rgba(248, 250, 251, 0.72);
+    backdrop-filter: blur(10px);
+    padding: 6px 8px 8px;
+  }
+  .tabs button {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 7px 0 4px; border: 0; border-radius: 12px;
+    background: transparent; color: var(--ink-3);
+    font: 600 10px/1 var(--ui); letter-spacing: 0.04em; cursor: pointer;
+    transition: color 160ms ease, background 160ms ease;
+  }
+  .tabs button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .tabs button.on { color: var(--green-ink); background: rgba(101, 164, 118, 0.09); }
+
+  /* ---------- 账本 ---------- */
+  .stat-strip { display: flex; gap: 10px; }
+  .stat-strip > div {
+    flex: 1; padding: 9px 12px 10px;
+    border: 1px solid var(--line); border-radius: var(--r-md);
+    background: var(--surface); box-shadow: 0 3px 10px rgba(101, 119, 138, 0.04);
+  }
+  .stat-strip span { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; color: var(--ink-3); }
+  .stat-strip strong { display: block; margin-top: 3px; font-family: var(--num); font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat-strip small { font-size: 11px; color: var(--ink-3); font-weight: 500; }
+
+  .coupon {
+    display: flex; align-items: center; gap: 12px;
+    padding: 9px 13px; border: 1px solid var(--line); border-radius: 13px;
+    background: var(--surface); margin-bottom: 6px;
+  }
+  .coupon:last-child { margin-bottom: 0; }
+  .coupon .amt { flex: 0 0 auto; width: 46px; font-family: var(--num); font-size: 17px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .coupon .amt i { font-style: normal; font-size: 11px; color: var(--ink-3); margin-left: 1px; }
+  .coupon .meta { flex: 1; min-width: 0; }
+  .coupon .meta p { margin: 0; font-size: 12px; color: var(--ink); }
+  .coupon .meta p em { font-style: normal; color: var(--ink-3); }
+  .coupon .left { flex: 0 0 auto; font-size: 11px; font-weight: 700; color: var(--coral-ink); font-variant-numeric: tabular-nums; }
+  .coupon .left.calm { color: var(--ink-3); font-weight: 500; }
+  .coupon.expired { opacity: 0.5; }
+  .coupon.expired .left { color: var(--ink-3); font-weight: 500; }
+  .expired-note { margin: 3px 2px 0; font-size: 10.5px; line-height: 1.6; color: var(--ink-3); }
+
+  .worth { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+  .worth-score { font-family: var(--num); font-size: 34px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; color: var(--green-ink); }
+  .worth-score i { font-style: normal; font-size: 12px; color: var(--ink-3); margin-left: 3px; }
+  .worth-title { margin: 5px 0 0; font-size: 12px; color: var(--ink-2); }
+  .worth-title b { color: var(--ink); font-weight: 700; }
+  .rate-table { flex: 0 0 auto; display: flex; flex-direction: column; gap: 5px; min-width: 132px; }
+  .rate-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 11.5px; color: var(--ink-3); }
+  .rate-row b { font-family: var(--num); font-size: 12.5px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .rate-row.hl b { color: var(--green-ink); }
+
+  .spark { display: flex; align-items: flex-end; gap: 3px; height: 36px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
+  .spark i { flex: 1; border-radius: 2px 2px 1px 1px; background: rgba(101, 164, 118, 0.3); }
+  .spark i.now { background: var(--green); }
+  .spark-axis { display: flex; justify-content: space-between; margin-top: 4px; font-size: 10px; color: var(--ink-3); }
+
+  .sync-row { display: flex; align-items: center; gap: 8px; padding: 0 2px; font-size: 11.5px; color: var(--ink-3); }
+  .sync-row .ok { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+  .sync-row button { margin-left: auto; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font: 600 11px/1 var(--ui); color: var(--ink-2); }
+
+  /* ---------- 周报 ---------- */
+  .week-state {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 13px; border: 1px solid var(--line); border-radius: var(--r-md);
+    background: var(--surface);
+  }
+  .week-state .st { flex: 1; min-width: 0; }
+  .week-state p { margin: 0; font-size: 11.5px; color: var(--ink-3); line-height: 1.5; }
+  .week-state p b { color: var(--ink); font-weight: 700; }
+  .week-state button {
+    flex: 0 0 auto; padding: 7px 11px; border: 1px solid var(--line); border-radius: 9px;
+    background: var(--surface-2); font: 700 11.5px/1 var(--ui); color: var(--green-ink);
+  }
+
+  .sum { margin: 0; padding: 0; list-style: none; counter-reset: s; display: flex; flex-direction: column; gap: 8px; }
+  .sum li { position: relative; padding-left: 18px; font-size: 12.5px; line-height: 1.75; color: var(--ink); }
+  .sum li::before {
+    counter-increment: s; content: counter(s);
+    position: absolute; left: 0; top: 4px;
+    width: 13px; height: 13px; border-radius: 4px;
+    display: grid; place-items: center;
+    font-family: var(--num); font-size: 9px; font-weight: 700;
+    color: var(--green-ink); background: var(--green-wash);
+  }
+
+  .proj { border-top: 1px solid var(--line-soft); }
+  .proj:first-of-type { border-top: 0; }
+  .proj summary {
+    list-style: none; cursor: pointer;
+    display: flex; align-items: center; gap: 9px;
+    padding: 10px 0; font-size: 13px; color: var(--ink);
+  }
+  .proj summary::-webkit-details-marker { display: none; }
+  .proj summary .n { font-family: var(--num); font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .proj summary .chev { margin-left: auto; width: 12px; height: 12px; color: var(--ink-3); transition: transform 180ms ease; }
+  .proj details[open] summary .chev { transform: rotate(90deg); }
+  .commits { margin: 0 0 8px; padding: 0 0 0 2px; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .commits li { display: flex; gap: 8px; font-size: 11.5px; line-height: 1.5; color: var(--ink-2); }
+  .commits code { flex: 0 0 auto; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 10.5px; color: var(--ink-3); }
+  .commits span { min-width: 0; }
+
+  .week-actions { display: flex; gap: 8px; padding-top: 2px; }
+  .week-actions button {
+    flex: 1; padding: 10px 0; border: 1px solid var(--line); border-radius: 11px;
+    background: var(--surface); font: 600 12px/1 var(--ui); color: var(--ink-2);
+  }
+  .week-actions button.primary { border-color: rgba(101, 164, 118, 0.3); background: rgba(101, 164, 118, 0.1); color: var(--green-ink); }
+  .foot-note { margin: 0; padding: 0 2px; font-size: 10.5px; color: var(--ink-3); line-height: 1.6; }
+
+  /* ---------- 桌面卡片场景 ---------- */
+  .desk {
+    position: relative; width: 680px; height: 430px;
+    border-radius: 16px; overflow: hidden;
+    background:
+      radial-gradient(90% 70% at 15% 0%, #fbf6ec 0%, rgba(251, 246, 236, 0) 60%),
+      radial-gradient(80% 80% at 90% 100%, #dfeaf0 0%, rgba(223, 234, 240, 0) 62%),
+      linear-gradient(160deg, #eef2f4 0%, #e6ecf0 100%);
+    box-shadow: 0 24px 60px rgba(73, 91, 110, 0.18);
+  }
+  .menubar {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 26px; padding: 0 14px;
+    background: rgba(255, 255, 255, 0.55);
+    border-bottom: 1px solid rgba(127, 147, 166, 0.1);
+    font-size: 10.5px; color: var(--ink-2);
+  }
+  .menubar em { font-style: normal; font-weight: 700; color: var(--ink); letter-spacing: 0.02em; }
+
+  .widget {
+    position: absolute; top: 54px; right: 40px;
+    width: 208px; padding: 15px 16px 13px;
+    border-radius: 26px;
+    background: linear-gradient(168deg, rgba(253, 249, 242, 0.9) 0%, rgba(252, 253, 254, 0.86) 62%);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 16px 34px rgba(73, 91, 110, 0.16), 0 1px 0 rgba(255, 255, 255, 0.9) inset;
+    backdrop-filter: blur(18px) saturate(1.4);
+  }
+  .w-top { display: flex; align-items: flex-start; justify-content: space-between; }
+  .w-avatar {
+    width: 46px; height: 46px; border-radius: 50%;
+    display: grid; place-items: center; text-align: center;
+    border: 1px dashed rgba(127, 147, 166, 0.34);
+    background: linear-gradient(180deg, #fdfaf4, #f4f7f9);
+    font-size: 9px; line-height: 1.3; color: var(--ink-3);
+  }
+  .w-off { text-align: right; }
+  .w-off p { margin: 0; font-size: 10px; color: var(--ink-3); letter-spacing: 0.04em; }
+  .w-off p.big { margin-top: 2px; font-family: var(--num); font-size: 12px; font-weight: 600; color: var(--ink-2); }
+
+  .w-cd { margin: 12px 0 0; font-family: var(--num); font-size: 38px; line-height: 1; font-weight: 600; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .w-cd small { font-size: 12px; font-weight: 600; color: var(--ink-3); letter-spacing: 0; }
+  .w-cap { margin: 4px 0 0; font-size: 10.5px; color: var(--ink-3); }
+
+  .w-track { position: relative; height: 4px; margin: 11px 0 8px; border-radius: 99px; background: rgba(133, 153, 173, 0.18); overflow: hidden; }
+  .w-track i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #8fbf9c, var(--green)); }
+
+  .w-foot { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .w-foot b { font-family: var(--num); font-weight: 600; color: var(--sun-ink); }
+  .w-foot .sep { width: 3px; height: 3px; border-radius: 50%; background: rgba(127, 147, 166, 0.4); }
+
+  .mini-row { width: 680px; display: flex; align-items: center; gap: 14px; margin-top: -6px; }
+  .mini-label { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--ink-3); }
+  .mini-hint { margin: 0; font-size: 11px; color: var(--ink-3); }
+  .w-mini {
+    width: 176px; padding: 10px 13px 11px;
+    border-radius: 18px;
+    background: rgba(252, 253, 254, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 10px 24px rgba(73, 91, 110, 0.14);
+    backdrop-filter: blur(16px);
+  }
+  .w-mini .row { display: flex; align-items: baseline; gap: 6px; }
+  .w-mini .row strong { font-family: var(--num); font-size: 19px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .w-mini .row span { font-size: 10.5px; color: var(--ink-3); }
+  .w-mini .row em { margin-left: auto; font-style: normal; font-size: 10.5px; color: var(--sun-ink); font-weight: 700; }
+  .w-mini .w-track { margin: 7px 0 0; height: 3px; }
+
+  .note-list { width: 680px; display: flex; flex-direction: column; gap: 0; }
+  .note-list h2 { margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; color: var(--ink-3); text-transform: uppercase; }
+  .note {
+    display: flex; gap: 12px; padding: 10px 0;
+    border-top: 1px solid rgba(127, 147, 166, 0.14);
+    font-size: 12.5px; line-height: 1.6; color: var(--ink-2);
+  }
+  .note b { flex: 0 0 auto; width: 92px; color: var(--ink); font-weight: 700; font-size: 12px; }
+  .note span { min-width: 0; }
+  .note code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11px; color: var(--green-ink); background: var(--green-wash); padding: 1px 4px; border-radius: 4px; }
+
+  .annot { width: 680px; margin-top: 4px; font-size: 12px; color: var(--ink-3); line-height: 1.7; }
+
+  @media (max-width: 760px) {
+    .desk, .note-list, .annot { width: 92vw; }
+    .widget { right: 20px; }
+    .w-mini { right: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="stage-head">
+  <div class="stage-brand">Daily · 界面提案 v2</div>
+  <nav class="switcher" id="switcher">
+    <button data-scene="today" class="on">今天</button>
+    <button data-scene="ledger">账本</button>
+    <button data-scene="week">周报</button>
+    <button data-scene="widget">桌面卡片</button>
+  </nav>
+  <div class="stage-meta">主窗口 420 × 700 · 可拉伸至 520 · 倒计时跟随真实时间</div>
+</header>
+
+<main class="stage">
+
+  <!-- ============ 今天 ============ -->
+  <section class="scene on" id="scene-today">
+    <div class="win">
+      <div class="traffic"><i></i><i></i><i></i></div>
+
+      <div class="win-top">
+        <div>
+          <p class="eyebrow">Daily · 周二 11/10</p>
+          <h1>今天</h1>
+        </div>
+        <div class="win-actions">
+          <button class="icon-btn" aria-label="立即同步">
+            <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-13.7-4.6L4 8.6"/><path d="M4 4v4.6h4.6"/><path d="M4 13a8 8 0 0 0 13.7 4.6L20 15.4"/><path d="M20 20v-4.6h-4.6"/></svg>
+          </button>
+          <button class="icon-btn" aria-label="设置">
+            <svg viewBox="0 0 24 24"><path d="M4 8h5.2"/><circle cx="11.6" cy="8" r="2.2"/><path d="M13.8 8H20"/><path d="M4 16h8.2"/><circle cx="14.6" cy="16" r="2.2"/><path d="M16.8 16H20"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="win-body">
+        <!-- 工时卡 -->
+        <div class="shift-card">
+          <div class="shift-head">
+            <span class="chip chip--live" id="state-chip">工作中</span>
+            <span class="shift-times">09:12 上班 · 17:00 下班 · 已扣午休 1h</span>
+          </div>
+          <div class="shift-main">
+            <div>
+              <p class="cd-label" id="cd-label">距离下班</p>
+              <p class="cd" id="cd">—</p>
+              <p class="cd-sub" id="cd-sub">今天已经赚到 <strong>¥0</strong></p>
+            </div>
+            <div class="ring">
+              <svg viewBox="0 0 76 76">
+                <circle class="track" cx="38" cy="38" r="32"/>
+                <circle class="arc" id="ring-arc" cx="38" cy="38" r="32" stroke-dasharray="201" stroke-dashoffset="201"/>
+              </svg>
+              <span class="ring-num" id="ring-num">0%</span>
+            </div>
+          </div>
+          <div class="metrics">
+            <div><span>今日已赚</span><strong class="money" id="m-earn">¥0</strong></div>
+            <div><span>摸鱼时长</span><strong id="m-fish">34 分</strong></div>
+            <div><span>加班 · 19:00 起算</span><strong class="quiet" id="m-ot">—</strong></div>
+          </div>
+
+          <div class="fish-row">
+            <div class="fish-line">
+              <p class="label">摸鱼指数</p>
+              <p class="fish-num"><strong id="fish-score">10</strong><em>/100</em></p>
+              <span class="badge" id="fish-badge">正常待机</span>
+              <button class="how-btn" id="how-btn" aria-expanded="false" aria-controls="how-body">怎么算的</button>
+            </div>
+            <div class="fish-bar">
+              <i class="seg-work" id="bar-work" style="width:90%"></i>
+              <i class="seg-fish" id="bar-fish" style="width:10%"></i>
+            </div>
+            <div class="fish-meta">
+              <span>干活 <b id="fish-work">310</b> 分 · 摸鱼 <b id="fish-fish">34</b> 分</span>
+            </div>
+            <div class="how-body" id="how-body" hidden>
+              摸鱼 <b>34 分</b>＝手动标记 <b>22 分</b> ＋ 系统空闲折算 <b>12 分</b><br>
+              ÷ 净在岗 <b id="how-net">344 分</b> ＝ 指数 <b id="how-pct">10</b><br>
+              每加班 2h，分母放宽 60 分，指数约低 1 分。
+            </div>
+          </div>
+        </div>
+
+        <!-- 任务 -->
+        <div class="list-head">
+          <p>今天要做</p>
+          <button class="mini-add">＋ 添加</button>
+        </div>
+        <div class="task done"><i class="box"></i><span>把周报脚本挂到菜单栏</span><i class="tag">已完成</i></div>
+        <div class="task"><i class="box"></i><span>对齐加班规则：19:00 起算 2h</span></div>
+        <div class="task"><i class="box"></i><span>导出上个月的调休记录</span></div>
+
+        <!-- 日记 -->
+        <button class="diary-row">
+          <i class="heart"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.8-7.7 1.1-1.1a5.5 5.5 0 0 0 0-7.8Z"/></svg></i>
+          <span>今天的日记</span>
+          <span class="hint">还没写 · 记一句就够</span>
+        </button>
+      </div>
+
+      <nav class="tabs">
+        <button class="on"><svg viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5Z"/><path d="M8 10h8M8 13.5h5"/></svg>今天</button>
+        <button><svg viewBox="0 0 24 24"><path d="M5 19V9M12 19V5M19 19v-7"/></svg>账本</button>
+        <button><svg viewBox="0 0 24 24"><path d="M6 3.5h9l3.5 3.5v13.5H6Z"/><path d="M9 9h6M9 12.5h6M9 16h4"/></svg>周报</button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- ============ 账本 ============ -->
+  <section class="scene" id="scene-ledger">
+    <div class="win">
+      <div class="traffic"><i></i><i></i><i></i></div>
+
+      <div class="win-top">
+        <div>
+          <p class="eyebrow">账本 · 11 月</p>
+          <h1>时间账本</h1>
+        </div>
+        <div class="win-actions">
+          <button class="icon-btn" aria-label="导出">
+            <svg viewBox="0 0 24 24"><path d="M12 4v10"/><path d="M8.5 10.5 12 14l3.5-3.5"/><path d="M5 17v2h14v-2"/></svg>
+          </button>
+          <button class="icon-btn" aria-label="设置">
+            <svg viewBox="0 0 24 24"><path d="M4 8h5.2"/><circle cx="11.6" cy="8" r="2.2"/><path d="M13.8 8H20"/><path d="M4 16h8.2"/><circle cx="14.6" cy="16" r="2.2"/><path d="M16.8 16H20"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="win-body">
+        <div class="stat-strip">
+          <div><span>本月加班</span><strong>23.5 <small>h</small></strong></div>
+          <div><span>调休可用</span><strong>8.5 <small>h</small></strong></div>
+          <div><span>摸鱼均值</span><strong>11 <small>/100</small></strong></div>
+        </div>
+
+        <div class="list-head">
+          <p>调休 · 3 张在有效期</p>
+          <span>已失效 3h</span>
+        </div>
+        <div class="coupon urgent">
+          <div class="amt">2.5<i>h</i></div>
+          <div class="meta">
+            <p>09/28 加班 <em>· 判分模块</em></p>
+          </div>
+          <div class="left">剩 12 天</div>
+        </div>
+        <div class="coupon urgent">
+          <div class="amt">2<i>h</i></div>
+          <div class="meta">
+            <p>11/06 加班 <em>· 擎苍上线</em></p>
+          </div>
+          <div class="left">剩 18 天</div>
+        </div>
+        <div class="coupon">
+          <div class="amt">4<i>h</i></div>
+          <div class="meta">
+            <p>10/21 加班 <em>· 联调</em></p>
+          </div>
+          <div class="left calm">剩 71 天</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <p class="label">今年性价比</p>
+            <span class="badge" style="background:var(--green-wash);color:var(--green-ink)">时间套利者</span>
+          </div>
+          <div class="worth">
+            <div>
+              <p class="worth-score" style="margin:0">113<i>分</i></p>
+              <p class="worth-title">加班把在岗时薪压到 <b>¥61</b>，<br>摸鱼又拉回 <b>¥69</b>，比在岗高 13%。</p>
+            </div>
+            <div class="rate-table">
+              <div class="rate-row"><span>名义时薪</span><b>¥68.9</b></div>
+              <div class="rate-row"><span>在岗时薪</span><b>¥60.8</b></div>
+              <div class="rate-row hl"><span>摸鱼修正</span><b>¥68.6</b></div>
+            </div>
+          </div>
+          <div class="spark">
+            <i style="height:34%"></i><i style="height:52%"></i><i style="height:41%"></i>
+            <i style="height:66%"></i><i style="height:48%"></i><i style="height:75%"></i>
+            <i style="height:58%"></i><i style="height:88%"></i><i style="height:62%"></i>
+            <i style="height:70%"></i><i class="now" style="height:46%"></i>
+          </div>
+          <div class="spark-axis"><span>1月 · 每月加班</span><span>11月</span></div>
+        </div>
+
+        <div class="sync-row">
+          <i class="ok"></i>
+          <span>已同步 · 2 分钟前 · 任务 / 日记 / 加班 / 周报</span>
+          <button>立即同步</button>
+        </div>
+      </div>
+
+      <nav class="tabs">
+        <button><svg viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5Z"/><path d="M8 10h8M8 13.5h5"/></svg>今天</button>
+        <button class="on"><svg viewBox="0 0 24 24"><path d="M5 19V9M12 19V5M19 19v-7"/></svg>账本</button>
+        <button><svg viewBox="0 0 24 24"><path d="M6 3.5h9l3.5 3.5v13.5H6Z"/><path d="M9 9h6M9 12.5h6M9 16h4"/></svg>周报</button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- ============ 周报 ============ -->
+  <section class="scene" id="scene-week">
+    <div class="win">
+      <div class="traffic"><i></i><i></i><i></i></div>
+
+      <div class="win-top">
+        <div>
+          <p class="eyebrow">W45 · 11/03 – 11/09</p>
+          <h1>周报</h1>
+        </div>
+        <div class="win-actions">
+          <button class="icon-btn" aria-label="复制 Markdown">
+            <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 5.5A2.5 2.5 0 0 0 12.5 3H6.5A2.5 2.5 0 0 0 4 5.5v6A2.5 2.5 0 0 0 6.5 14"/></svg>
+          </button>
+          <button class="icon-btn" aria-label="设置">
+            <svg viewBox="0 0 24 24"><path d="M4 8h5.2"/><circle cx="11.6" cy="8" r="2.2"/><path d="M13.8 8H20"/><path d="M4 16h8.2"/><circle cx="14.6" cy="16" r="2.2"/><path d="M16.8 16H20"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="win-body">
+        <div class="week-state">
+          <div class="st">
+            <p><b>已生成</b> · 11/07 17:42</p>
+            <p>6 个项目 · 34 个 commit · 已写入 Obsidian</p>
+          </div>
+          <button>重新生成</button>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><p class="label">周报总结</p><span class="badge" style="background:var(--green-wash);color:var(--green-ink)">AI 归纳</span></div>
+          <ol class="sum">
+            <li>擎苍：完成设计稿接入系统；统一路由、架构与样式规范；登录页、队伍管理、队员管理等联调完成。</li>
+            <li>影阵：补齐数据看板筛选，修掉导出时的空值报错。</li>
+          </ol>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><p class="label">按项目</p><span style="font-size:11px;color:var(--ink-3)">点开看全部 commit</span></div>
+          <div class="proj">
+            <details open>
+              <summary>
+                <span>擎苍</span><span class="n">8</span>
+                <svg class="chev" viewBox="0 0 12 12"><path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+              </summary>
+              <ul class="commits">
+                <li><code>55080a3</code><span>feat: 更新入口视图和品牌组件</span></li>
+                <li><code>0719e54</code><span>feat: 添加答题阶段管理上下文</span></li>
+              </ul>
+            </details>
+          </div>
+          <div class="proj">
+            <details>
+              <summary>
+                <span>影阵</span><span class="n">5</span>
+                <svg class="chev" viewBox="0 0 12 12"><path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+              </summary>
+              <ul class="commits"><li><code>—</code><span>展开后列出全部 commit</span></li></ul>
+            </details>
+          </div>
+          <div class="proj">
+            <details>
+              <summary>
+                <span>云刃</span><span class="n">3</span>
+                <svg class="chev" viewBox="0 0 12 12"><path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+              </summary>
+              <ul class="commits"><li><code>—</code><span>展开后列出全部 commit</span></li></ul>
+            </details>
+          </div>
+        </div>
+
+        <div class="week-actions">
+          <button class="primary">打开 Obsidian</button>
+          <button>复制 Markdown</button>
+        </div>
+        <p class="foot-note">只读 <code style="font-size:10px">~/.cursor/weekly-report</code> 和 <code style="font-size:10px">vault/周报</code>，不碰业务仓库。</p>
+      </div>
+
+      <nav class="tabs">
+        <button><svg viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5Z"/><path d="M8 10h8M8 13.5h5"/></svg>今天</button>
+        <button><svg viewBox="0 0 24 24"><path d="M5 19V9M12 19V5M19 19v-7"/></svg>账本</button>
+        <button class="on"><svg viewBox="0 0 24 24"><path d="M6 3.5h9l3.5 3.5v13.5H6Z"/><path d="M9 9h6M9 12.5h6M9 16h4"/></svg>周报</button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- ============ 桌面卡片 ============ -->
+  <section class="scene" id="scene-widget">
+    <div class="desk">
+      <div class="menubar">
+        <em>Daily</em>
+        <span id="menubar-clock">周二 15:35</span>
+      </div>
+
+      <div class="widget">
+        <div class="w-top">
+          <div class="w-avatar">小圆<br>插画位</div>
+          <div class="w-off">
+            <p>下班</p>
+            <p class="big">17:00</p>
+          </div>
+        </div>
+        <p class="w-cd" id="w-cd">2:24<small>&nbsp;后</small></p>
+        <p class="w-cap" id="w-cap">后下班 · 已扣午休</p>
+        <div class="w-track"><i id="w-bar" style="width:62%"></i></div>
+        <div class="w-foot">
+          <span><b id="w-earn">¥371</b> 已赚</span>
+          <i class="sep"></i>
+          <span>摸鱼 <b id="w-fish">11</b></span>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="mini-row">
+      <p class="mini-label">收起态</p>
+      <div class="w-mini">
+        <div class="row">
+          <strong id="w2-cd">2:24</strong><span>后下班</span><em>¥403</em>
+        </div>
+        <div class="w-track"><i style="width:62%"></i></div>
+      </div>
+      <p class="mini-hint">176 × 52 · 只留倒计时和今日收益</p>
+    </div>
+
+    <div class="note-list">
+      <h2>桌面卡片规格</h2>
+      <div class="note"><b>尺寸</b><span>208 × 208，圆角 26；收起态 176 × 52 单行。透明背景、无边框、不显示在 Dock 与任务切换里（<code>skipTaskbar</code>）。</span></div>
+      <div class="note"><b>层级</b><span>浮在所有窗口之上（<code>alwaysOnTop: floating</code>），但拖到桌面边缘 24px 内自动吸附，避免挡住内容。</span></div>
+      <div class="note"><b>交互</b><span>整卡可拖；单击展开主窗口；悬停右上浮出「打卡 / 下班」两个小按钮，不用打开主窗口也能打卡。</span></div>
+      <div class="note"><b>状态</b><span>工作中（绿）/ 摸鱼中（暖黄，手动切换）/ 午休（灰）/ 已下班（显示今天加班时长，橙色）/ 19:00 后转成「加班中」。</span></div>
+      <div class="note"><b>时间</b><span>每秒刷新倒计时，但不做数字跳动动画，避免在桌面上一直抢注意力。</span></div>
+    </div>
+
+    <p class="annot">卡片右上角的圆形是给小圆（猫）留的插画位。现在用虚线占位，等你给了参考图或确认方向，我再按老规矩出图，一次一版。</p>
+  </section>
+
+</main>
+
+<script>
+  /* ---- 场景切换 ---- */
+  const switcher = document.getElementById('switcher');
+  function activate(name) {
+    switcher.querySelectorAll('button[data-scene]').forEach((b) => {
+      b.classList.toggle('on', b.dataset.scene === name);
+    });
+    document.querySelectorAll('.scene').forEach((s) => {
+      s.classList.toggle('on', s.id === 'scene-' + name);
+    });
+  }
+  switcher.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-scene]');
+    if (btn) { activate(btn.dataset.scene); history.replaceState(null, '', '#' + btn.dataset.scene); }
+  });
+  if (location.hash) activate(location.hash.slice(1));
+
+  /* ---- 摸鱼指数详情 ---- */
+  const howBtn = document.getElementById('how-btn');
+  const howBody = document.getElementById('how-body');
+  if (howBtn) {
+    howBtn.addEventListener('click', () => {
+      const open = howBtn.getAttribute('aria-expanded') === 'true';
+      howBtn.setAttribute('aria-expanded', String(!open));
+      howBody.hidden = open;
+    });
+  }
+
+  /* ---- 工时与收益计算 ---- */
+  const START = 9 * 60 + 12;      // 09:12 上班
+  const END = 17 * 60;            // 17:00 下班
+  const LUNCH_S = 12 * 60;        // 午休 12:00–13:00
+  const LUNCH_E = 13 * 60;
+  const OT_START = 19 * 60;       // 19:00 起算加班
+  const MONTH_SALARY = 12000;
+  const DAY_MIN = 21.75 * 8 * 60; // 每月 21.75 天 × 8h
+  const PER_MIN = MONTH_SALARY / DAY_MIN;
+  const NET_FULL = (END - START) - (LUNCH_E - LUNCH_S); // 净在岗 420 分
+
+  const el = (id) => document.getElementById(id);
+  const money = (n) => '¥' + n.toFixed(0);
+
+  function nowMinutes() {
+    const d = new Date();
+    return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
+  }
+
+  function netWorked(now) {
+    const capped = Math.min(now, END);
+    let m = Math.max(0, capped - START);
+    m -= Math.max(0, Math.min(capped, LUNCH_E) - LUNCH_S);
+    return Math.max(0, m);
+  }
+
+  function tick() {
+    const now = nowMinutes();
+    const worked = netWorked(now);
+    const earnBase = (worked / 60) * PER_MIN * 60 / 60 * 60; // 分 × 每分钟单价
+    const earn = worked * PER_MIN;
+
+    let otMin = 0;
+    if (now >= OT_START) otMin = now - END;               // 19:00 后离场才记，从 17:00 起算
+    const otPay = otMin * PER_MIN * 1.5;
+
+    const left = END - now;
+    const pct = Math.min(100, Math.round((worked / NET_FULL) * 100));
+
+    /* 今天页 */
+    if (el('cd')) {
+      if (now < START) {
+        el('state-chip').textContent = '还没上班';
+        el('cd-label').textContent = '距离上班';
+        const toStart = START - now;
+        el('cd').innerHTML = fmt(toStart);
+        el('cd-sub').innerHTML = '09:12 打卡后开始计时';
+      } else if (left > 0) {
+        el('state-chip').textContent = '工作中';
+        el('cd-label').textContent = '距离下班';
+        el('cd').innerHTML = fmt(left);
+        el('cd-sub').innerHTML = '已上班 <strong>' + hhmm(worked) + '</strong> · 已扣午休 1h';
+      } else {
+        el('state-chip').textContent = otMin > 0 ? '加班中' : '已下班';
+        el('cd-label').textContent = otMin > 0 ? '今日加班' : '今天结束';
+        el('cd').innerHTML = otMin > 0 ? hhmm(otMin) : '下班啦';
+        el('cd-sub').innerHTML = '今天赚到 <strong>' + money(earn + otPay) + '</strong>';
+      }
+      el('ring-num').textContent = pct + '%';
+      el('ring-arc').setAttribute('stroke-dashoffset', String(201 - (201 * pct) / 100));
+      el('m-earn').textContent = money(earn + otPay);
+      el('m-ot').textContent = otMin > 0 ? hhmm(otMin) : '—';
+
+      /* 摸鱼指数：34 分固定样本 ÷ 净在岗 */
+      const FISH = 34;
+      const denom = Math.max(60, worked + otMin * 0.5);
+      const fishPct = Math.min(100, Math.round((FISH / denom) * 100));
+      el('fish-score').textContent = fishPct;
+      el('how-net').textContent = Math.round(denom) + ' 分';
+      el('how-pct').textContent = fishPct;
+      el('fish-work').textContent = Math.round(denom - FISH);
+      el('fish-badge').textContent =
+        fishPct <= 8 ? '老实人' : fishPct <= 20 ? '正常待机' : fishPct <= 35 ? '带薪散步' : '公司养我';
+      el('bar-fish').style.width = fishPct + '%';
+      el('bar-work').style.width = 100 - fishPct + '%';
+    }
+
+    /* 卡片场景 */
+    if (el('w-cd')) {
+      const cap = el('w-cap');
+      if (now < START) {
+        el('w-cd').innerHTML = wfmt(START - now);
+        cap.textContent = '后上班 · 09:12 打卡';
+      } else if (left > 0) {
+        el('w-cd').innerHTML = wfmt(left);
+        cap.textContent = '后下班 · 已扣午休';
+      } else if (otMin > 0) {
+        el('w-cd').innerHTML = wfmt(otMin);
+        cap.textContent = '今天已经加班了';
+      } else {
+        el('w-cd').innerHTML = '下班啦';
+        cap.textContent = '今天结束了';
+      }
+      el('w-earn').textContent = money(earn + otPay);
+      el('w-bar').style.width = pct + '%';
+      el('w2-cd').innerHTML = left > 0 ? wfmt(left, true) : '—';
+      el('w-fish').textContent = el('fish-score') ? el('fish-score').textContent : '11';
+      const d = new Date();
+      el('menubar-clock').textContent =
+        '周二 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+  }
+
+  /* 2:24 这种紧凑格式 */
+  function fmt(min) {
+    const m = Math.max(0, Math.round(min));
+    const h = Math.floor(m / 60);
+    const mm = m % 60;
+    return h > 0 ? h + ':' + String(mm).padStart(2, '0') : mm + '<small>&nbsp;分</small>';
+  }
+  /* 卡片用：>=60 分显示 2:24，<60 分显示 58 分 */
+  function wfmt(min, plain) {
+    const m = Math.max(0, Math.round(min));
+    if (m >= 60) return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0');
+    return plain ? m : m + '<small>分</small>';
+  }
+  function hhmm(min) {
+    const m = Math.max(0, Math.round(min));
+    return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0');
+  }
+
+  tick();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>

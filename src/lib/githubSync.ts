@@ -1,4 +1,4 @@
-import type { AppData, DiarySyncData, GitHubSyncSettings } from '../types/electron'
+import type { AppData, DiarySyncData, GitHubSyncSettings, WorkData } from '../types/electron'
 import { pruneAppDataForSync } from './tasks'
 
 const SETTINGS_STORAGE_KEY = 'daily:github-sync'
@@ -27,6 +27,7 @@ type GitHubErrorBody = {
 export type GitHubSyncPayload = {
   tasks: AppData
   diaries: DiarySyncData
+  work: WorkData
 }
 
 export function normalizeGitHubSyncSettings(raw: unknown): GitHubSyncSettings {
@@ -50,25 +51,65 @@ export function normalizeGitHubSyncSettings(raw: unknown): GitHubSyncSettings {
   }
 }
 
-export function loadGitHubSyncSettings() {
+function readLocalSyncSettings(): GitHubSyncSettings | null {
   if (typeof window === 'undefined') {
-    return DEFAULT_SYNC_SETTINGS
+    return null
   }
 
   const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY)
   if (!raw) {
-    return DEFAULT_SYNC_SETTINGS
+    return null
   }
 
   try {
     return normalizeGitHubSyncSettings(JSON.parse(raw))
   } catch {
-    return DEFAULT_SYNC_SETTINGS
+    return null
   }
 }
 
-export function saveGitHubSyncSettings(settings: GitHubSyncSettings) {
+/**
+ * 同步设置优先存放在主进程的 sync-settings.json：
+ * dev 版（http://127.0.0.1:5173）和打包版（file://）读的是同一份文件，换 origin 或重装都不会丢。
+ * 浏览器 / PWA 环境没有主进程，退回 localStorage。
+ */
+export async function loadGitHubSyncSettings(): Promise<GitHubSyncSettings> {
+  const desktop = typeof window !== 'undefined' ? window.dailyDesktop : undefined
+
+  if (desktop?.loadSyncSettings) {
+    try {
+      const stored = await desktop.loadSyncSettings()
+      if (stored) {
+        return normalizeGitHubSyncSettings(stored)
+      }
+
+      // 老版本只存在 localStorage，第一次读到空文件时迁移过去。
+      const legacy = readLocalSyncSettings()
+      if (legacy) {
+        await desktop.saveSyncSettings(legacy)
+        window.localStorage.removeItem(SETTINGS_STORAGE_KEY)
+        return legacy
+      }
+
+      return { ...DEFAULT_SYNC_SETTINGS }
+    } catch (error) {
+      console.error('读取同步设置失败:', error)
+      return readLocalSyncSettings() ?? { ...DEFAULT_SYNC_SETTINGS }
+    }
+  }
+
+  return readLocalSyncSettings() ?? { ...DEFAULT_SYNC_SETTINGS }
+}
+
+export async function saveGitHubSyncSettings(settings: GitHubSyncSettings) {
   const normalized = normalizeGitHubSyncSettings(settings)
+  const desktop = typeof window !== 'undefined' ? window.dailyDesktop : undefined
+
+  if (desktop?.saveSyncSettings) {
+    const saved = await desktop.saveSyncSettings(normalized)
+    return normalizeGitHubSyncSettings(saved)
+  }
+
   window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(normalized))
   return normalized
 }
@@ -217,14 +258,16 @@ export async function pullGitHubData(settings: GitHubSyncSettings) {
     throw new Error('GitHub 同步设置不完整')
   }
 
-  const [tasksFile, diariesFile] = await Promise.all([
+  const [tasksFile, diariesFile, workFile] = await Promise.all([
     readGitHubFile(settings, 'tasks.json'),
     readGitHubFile(settings, 'diaries.json'),
+    readGitHubFile(settings, 'work.json'),
   ])
 
   return {
     tasks: tasksFile?.data,
     diaries: diariesFile?.data,
+    work: workFile?.data,
   }
 }
 
@@ -238,4 +281,7 @@ export async function pushGitHubData(settings: GitHubSyncSettings, payload: GitH
 
   const diariesFile = await readGitHubFile(settings, 'diaries.json')
   await writeGitHubFile(settings, 'diaries.json', payload.diaries, diariesFile?.sha)
+
+  const workFile = await readGitHubFile(settings, 'work.json')
+  await writeGitHubFile(settings, 'work.json', payload.work, workFile?.sha)
 }
