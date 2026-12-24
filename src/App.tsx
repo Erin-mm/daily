@@ -6,6 +6,7 @@ import { WidgetApp } from './components/WidgetApp'
 import { TodoProvider, useTodo } from './context/TodoContext'
 import { BatchPage } from './pages/BatchPage'
 import { CalendarPage } from './pages/CalendarPage'
+import { CompPage } from './pages/CompPage'
 import { DiaryListPage } from './pages/DiaryListPage'
 import { DiaryPage } from './pages/DiaryPage'
 import { LedgerPage } from './pages/LedgerPage'
@@ -87,6 +88,7 @@ function MainApp() {
           {currentView === 'diary' && featureSettings.diaryEnabled && <DiaryPage />}
           {currentView === 'diaryList' && featureSettings.diaryEnabled && <DiaryListPage />}
           {currentView === 'batch' && <BatchPage />}
+          {currentView === 'comp' && <CompPage />}
           {currentView === 'settings' && <SettingsPage />}
 
           {!isSubView && tab === 'today' && <TodayPage />}

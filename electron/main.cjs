@@ -32,6 +32,7 @@ const workStorePath = path.join(userDataPath, 'work.json');
 const widgetStatePath = path.join(userDataPath, 'widget-state.json');
 const profileStorePath = path.join(userDataPath, 'profile.json');
 const syncSettingsPath = path.join(userDataPath, 'sync-settings.json');
+const weeklyConfigPath = path.join(userDataPath, 'weekly-config.json');
 const iconPath = path.join(__dirname, '../build/icon.png');
 const defaultFeatureSettings = {
   calendarEnabled: false,
@@ -1222,21 +1223,16 @@ function isCursorInsideWidget(bounds) {
 }
 
 // 卡片有两种状态：
-// 置顶（floating）—— 浮在所有窗口上面，适合一直盯着倒计时；
+// 置顶（floating）—— 只在当前桌面浮于其它窗口之上，适合一直盯着倒计时；
 // 桌面层（normal）—— 和普通窗口同级，被办公窗口自然盖住，像桌面组件。
+// 两种状态都只固定在同一个桌面，绝不「所有空间可见」——否则切换桌面时
+// 卡片会一直跟着跑，挡住别的窗口，也影响点卡片打开详情时的定位。
 function applyWidgetLevel(always) {
   widgetAlwaysOnTop = Boolean(always);
 
   if (widgetWindow && !widgetWindow.isDestroyed()) {
-    if (widgetAlwaysOnTop) {
-      widgetWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-      widgetWindow.setAlwaysOnTop(true, 'floating');
-    } else {
-      widgetWindow.setAlwaysOnTop(false, 'normal');
-      // 「在所有空间可见」会让卡片跟着被激活的那块屏跑：点卡片打开详情，
-      // 卡片自己就跳到另一块屏去了。普通层级下取消这个属性，把它钉在原来那屏。
-      widgetWindow.setVisibleOnAllWorkspaces(false);
-    }
+    widgetWindow.setAlwaysOnTop(widgetAlwaysOnTop, widgetAlwaysOnTop ? 'floating' : 'normal');
+    widgetWindow.setVisibleOnAllWorkspaces(false);
   }
 
   refreshTrayMenu();
@@ -1309,9 +1305,8 @@ async function createWidgetWindow() {
   });
 
   widgetWindow.setAlwaysOnTop(widgetAlwaysOnTop, widgetAlwaysOnTop ? 'floating' : 'normal');
-  widgetWindow.setVisibleOnAllWorkspaces(widgetAlwaysOnTop, {
-    visibleOnFullScreen: widgetAlwaysOnTop,
-  });
+  // 固定在创建时所在的桌面，不跟随切换空间（系统日历组件也是单桌面行为）
+  widgetWindow.setVisibleOnAllWorkspaces(false);
   widgetAnchor = { x, y };
   widgetAnimating = false;
   loadRenderer(widgetWindow, { widget: '1' });
@@ -1400,32 +1395,140 @@ function getIsoWeekLabel(date) {
   return `${target.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
 }
 
-async function readWeeklyConfig() {
-  const home = os.homedir();
-  const fallback = {
-    script: path.join(home, '.cursor/weekly-report/generate-weekly-report.sh'),
-    vaultDir: path.join(home, 'work/vault/周报'),
-    rawDir: path.join(home, '.cursor/weekly-reports/raw'),
-  };
+function weeklyScriptDir() {
+  if (app.isPackaged) {
+    return path.join(process.resourcesPath, 'weekly-report');
+  }
+  return path.join(__dirname, '../scripts/weekly-report');
+}
+
+// 周报采集配置放在用户数据目录，随包的那份只作为首次生成的默认模板。
+// 这样升级 App 不会覆盖用户自己维护的项目列表，脚本也统一读这一份。
+async function ensureWeeklyConfig() {
+  try {
+    await fs.access(weeklyConfigPath);
+    return;
+  } catch (error) {
+    if (error?.code !== 'ENOENT') {
+      console.error('Failed to access weekly config:', error);
+      return;
+    }
+  }
 
   try {
-    const raw = await fs.readFile(path.join(home, '.cursor/weekly-report/config.json'), 'utf8');
-    const config = JSON.parse(raw);
-    const vaultRoot = config?.obsidian?.vaultPath || path.join(home, 'work/vault');
-    const folder = config?.obsidian?.folder || '周报';
-
-    return {
-      ...fallback,
-      vaultDir: path.join(vaultRoot, folder),
-    };
-  } catch {
-    return fallback;
+    const template = await fs.readFile(path.join(weeklyScriptDir(), 'config.json'), 'utf8');
+    await fs.mkdir(path.dirname(weeklyConfigPath), { recursive: true });
+    await fs.writeFile(weeklyConfigPath, template, 'utf8');
+  } catch (error) {
+    console.error('Failed to seed weekly config:', error);
   }
 }
 
+async function loadWeeklyConfigFile() {
+  await ensureWeeklyConfig();
+  try {
+    const content = await fs.readFile(weeklyConfigPath, 'utf8');
+    const config = JSON.parse(content);
+    if (!config || typeof config !== 'object' || Array.isArray(config)) {
+      return { path: weeklyConfigPath, content, config: null, error: '配置格式不对，根节点应是对象' };
+    }
+    return { path: weeklyConfigPath, content, config };
+  } catch (error) {
+    return {
+      path: weeklyConfigPath,
+      content: '',
+      config: null,
+      error: error?.code === 'ENOENT' ? '配置文件不存在' : `读取配置失败：${error.message}`,
+    };
+  }
+}
+
+async function saveWeeklyConfigFile(content) {
+  if (typeof content !== 'string' || !content.trim()) {
+    return { ok: false, error: '配置内容不能为空' };
+  }
+
+  let config;
+  try {
+    config = JSON.parse(content);
+  } catch (error) {
+    return { ok: false, error: `JSON 格式有误：${error.message}` };
+  }
+  if (!config || typeof config !== 'object' || Array.isArray(config)) {
+    return { ok: false, error: '配置根节点必须是 JSON 对象' };
+  }
+  if (
+    config.projects !== undefined &&
+    !Array.isArray(config.projects) &&
+    (typeof config.projects !== 'object' || config.projects === null)
+  ) {
+    return { ok: false, error: 'projects 必须是对象或数组' };
+  }
+
+  await ensureWeeklyConfig();
+  const tmpPath = `${weeklyConfigPath}.${process.pid}.${randomUUID()}.tmp`;
+  try {
+    await fs.mkdir(path.dirname(weeklyConfigPath), { recursive: true });
+    await fs.writeFile(tmpPath, `${JSON.stringify(config, null, 2)}\n`, 'utf8');
+    await fs.rename(tmpPath, weeklyConfigPath);
+  } catch (error) {
+    await fs.unlink(tmpPath).catch(() => {});
+    throw error;
+  }
+
+  return { ok: true, path: weeklyConfigPath, config };
+}
+
+async function resetWeeklyConfigFile() {
+  const template = await fs.readFile(path.join(weeklyScriptDir(), 'config.json'), 'utf8');
+  await fs.mkdir(path.dirname(weeklyConfigPath), { recursive: true });
+  await fs.writeFile(weeklyConfigPath, template, 'utf8');
+  return loadWeeklyConfigFile();
+}
+
+async function readWeeklyConfig() {
+  const home = os.homedir();
+  const scriptDir = weeklyScriptDir();
+  const fallback = {
+    script: path.join(scriptDir, 'generate-weekly-report.sh'),
+    vaultDir: path.join(home, 'work/vault/周报'),
+    rawDir: path.join(home, '.cursor/weekly-reports/raw'),
+    configPath: weeklyConfigPath,
+    config: null,
+  };
+
+  const { config } = await loadWeeklyConfigFile();
+  if (!config) {
+    return fallback;
+  }
+
+  const vaultDir = config?.reportDir
+    ? config.reportDir
+    : path.join(config?.obsidian?.vaultPath || path.join(home, 'work/vault'), config?.obsidian?.folder || '周报');
+
+  return {
+    ...fallback,
+    vaultDir,
+    config,
+  };
+}
+
 async function readWeeklySnapshot() {
-  const { vaultDir, rawDir } = await readWeeklyConfig();
+  const { vaultDir, rawDir, configPath, config } = await readWeeklyConfig();
   const currentLabel = getIsoWeekLabel(new Date());
+  const projectNames = Array.isArray(config?.projects)
+    ? config.projects.map((item) => item.displayName || item.key).filter(Boolean)
+    : config?.projects && typeof config.projects === 'object'
+      ? Object.keys(config.projects)
+      : [];
+  const base = {
+    configPath,
+    projectNames,
+    weekLabel: currentLabel,
+    generatedAt: '',
+    isCurrentWeek: false,
+    weeks: [],
+  };
   let weeks = [];
 
   try {
@@ -1435,30 +1538,24 @@ async function readWeeklySnapshot() {
       .sort();
   } catch (error) {
     return {
+      ...base,
       available: false,
-      weekLabel: currentLabel,
       mdPath: '',
       mdContent: '',
       rawPath: '',
       rawContent: '',
-      generatedAt: '',
-      isCurrentWeek: false,
-      weeks: [],
       error: error?.code === 'ENOENT' ? '还没找到周报目录' : '读取周报目录失败',
     };
   }
 
   if (weeks.length === 0) {
     return {
+      ...base,
       available: false,
-      weekLabel: currentLabel,
       mdPath: '',
       mdContent: '',
       rawPath: '',
       rawContent: '',
-      generatedAt: '',
-      isCurrentWeek: false,
-      weeks: [],
       error: '还没有生成过周报',
     };
   }
@@ -1484,6 +1581,7 @@ async function readWeeklySnapshot() {
   }
 
   return {
+    ...base,
     available: Boolean(mdContent),
     weekLabel,
     mdPath,
@@ -1576,6 +1674,9 @@ ipcMain.handle('widget:close', () => {
 });
 ipcMain.handle('weekly:read', readWeeklySnapshot);
 ipcMain.handle('weekly:generate', generateWeeklyReport);
+ipcMain.handle('weekly:config:load', loadWeeklyConfigFile);
+ipcMain.handle('weekly:config:save', (_event, content) => saveWeeklyConfigFile(content));
+ipcMain.handle('weekly:config:reset', resetWeeklyConfigFile);
 ipcMain.handle('profile:load', readProfile);
 ipcMain.handle('profile:save', (event, data) => writeProfile(data, event.sender.id));
 ipcMain.handle('sync:load-settings', readSyncSettings);
@@ -1601,6 +1702,7 @@ if (!hasSingleInstanceLock) {
     setDockIcon();
     createTray();
     startReminderScheduler();
+    await ensureWeeklyConfig();
 
     createWindow(!app.getLoginItemSettings().wasOpenedAsHidden);
 

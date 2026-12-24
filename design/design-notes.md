@@ -98,7 +98,7 @@
 
 ## 五、周报集成
 
-`~/.cursor/weekly-report/generate-weekly-report.sh` 一条命令已经串完「采集 → AI 总结 → 写 Obsidian」。Daily 只做三件事：
+`scripts/weekly-report/generate-weekly-report.sh` 一条命令已经串完「采集 → AI 总结 → 写 Obsidian」。Daily 只做三件事：
 
 1. 主进程 `execFile('bash', ['.../generate-weekly-report.sh'])` 跑一遍；
 2. 读回 `~/work/vault/周报/YYYY-Www.md` 和 `~/.cursor/weekly-reports/raw/YYYY-Www.json`；

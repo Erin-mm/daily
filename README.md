@@ -89,13 +89,13 @@ Daily 是一款为日常生活工作准备的本地优先小应用。
 
 ## 周报
 
-周报不是重新实现一遍，而是复用你本机已有的脚本：
+周报不是重新实现一遍，而是复用项目内的脚本：
 
 ```text
-~/.cursor/weekly-report/generate-weekly-report.sh
+scripts/weekly-report/generate-weekly-report.sh
 ```
 
-应用只做三件事：点按钮时调用这个脚本、读取脚本写进 Obsidian 的 `周报/YYYY-Www.md`、把 Markdown 解析成「一句话总结 + 按项目的 commit 列表」。它不会改任何业务仓库，AI 总结也由脚本自己调用。第一次使用前确认 `~/.cursor/weekly-report/config.json` 里的 `vaultPath` 指向真实的 vault 目录。
+应用只做三件事：点按钮时调用这个脚本、读取脚本写进 Obsidian 的 `周报/YYYY-Www.md`、把 Markdown 解析成「一句话总结 + 按项目的 commit 列表」。它不会改任何业务仓库，AI 总结也由脚本自己调用。第一次使用前确认 `scripts/weekly-report/config.json` 里的 `vaultPath` 指向真实的 vault 目录。脚本随项目打包，采集产生的原始数据与 AI 缓存仍写在 `~/.cursor/weekly-reports/`。
 
 
 ## 数据存储

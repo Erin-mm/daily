@@ -131,6 +131,8 @@ export type WeeklySnapshot = {
   generatedAt: string
   isCurrentWeek: boolean
   weeks: string[]
+  configPath?: string
+  projectNames?: string[]
   error?: string
 }
 
@@ -138,6 +140,20 @@ export type WeeklyGenerateResult = {
   ok: boolean
   output: string
   mdPath?: string
+}
+
+export type WeeklyConfigFile = {
+  path: string
+  content: string
+  config: Record<string, unknown> | null
+  error?: string
+}
+
+export type WeeklyConfigSaveResult = {
+  ok: boolean
+  path?: string
+  config?: Record<string, unknown>
+  error?: string
 }
 
 export type DailyBackup = {
@@ -187,6 +203,9 @@ declare global {
       exportOvertimeCsv: (csv: string) => Promise<BackupDialogResult>
       readWeekly: () => Promise<WeeklySnapshot>
       generateWeekly: () => Promise<WeeklyGenerateResult>
+      loadWeeklyConfig: () => Promise<WeeklyConfigFile>
+      saveWeeklyConfig: (content: string) => Promise<WeeklyConfigSaveResult>
+      resetWeeklyConfig: () => Promise<WeeklyConfigFile>
       openPath: (target: string) => Promise<void>
       copyText: (text: string) => Promise<void>
     }

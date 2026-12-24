@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useTodo } from '../context/TodoContext'
 import { useNow } from '../hooks/useNow'
 import {
@@ -27,7 +27,7 @@ function shortDate(dateKey: string) {
 }
 
 export function LedgerPage() {
-  const { work, tasksByDate, useCompTime, addOvertime } = useTodo()
+  const { work, tasksByDate, useCompTime, addOvertime, goToComp } = useTodo()
   const now = useNow(30_000)
   const todayKey = toDateKey(now)
   const [isAdding, setIsAdding] = useState(false)
@@ -37,6 +37,8 @@ export function LedgerPage() {
   const month = getMonthStats(work, now, tasksByDate)
   const comp = getCompSummary(work, todayKey)
   const view = getPeriodStats(work, period, now, tasksByDate)
+  const overtimeCount = work.overtime.filter((entry) => !entry.deletedAt).length
+  const compUseCount = work.compUses.filter((entry) => !entry.deletedAt && entry.minutes > 0).length
   const maxOvertime = Math.max(1, ...view.bars)
   const delta = view.score - 100
   const worthCopy =
@@ -47,6 +49,18 @@ export function LedgerPage() {
         : delta === 0
           ? `加班把在岗时薪压到 ${formatRate(view.onDutyRate)}，摸鱼刚好抹平。`
           : `加班把在岗时薪压到 ${formatRate(view.onDutyRate)}，摸鱼也只拉回 ${formatRate(view.fishRate)}，比在岗低 ${Math.abs(delta)}%。`
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    const hours = Number(draft.hours)
+    if (!draft.dateKey || !Number.isFinite(hours) || hours <= 0) {
+      return
+    }
+    addOvertime({ dateKey: draft.dateKey, hours, note: draft.note })
+    setIsAdding(false)
+    setDraft({ dateKey: todayKey, hours: '2', note: '' })
+  }
+
   function handleUseComp(minutes: number) {
     const hours = formatHours(minutes)
     if (!window.confirm(`用掉 ${hours}小时调休？会先进先出消耗最早到期的那张。`)) {
@@ -93,19 +107,7 @@ export function LedgerPage() {
       </div>
 
       {isAdding && (
-        <form
-          className="ledger-form"
-          onSubmit={(event) => {
-            event.preventDefault()
-            addOvertime({
-              dateKey: draft.dateKey,
-              hours: Number(draft.hours),
-              note: draft.note,
-            })
-            setIsAdding(false)
-            setDraft({ dateKey: todayKey, hours: '2', note: '' })
-          }}
-        >
+        <form className="ledger-form" onSubmit={handleSubmit}>
           <label>
             <span>日期</span>
             <input
@@ -134,7 +136,9 @@ export function LedgerPage() {
               onChange={(event) => setDraft((current) => ({ ...current, note: event.target.value }))}
             />
           </label>
-          <button type="submit">记上</button>
+          <div className="ledger-form-actions">
+            <button type="submit">记上</button>
+          </div>
         </form>
       )}
 
@@ -165,6 +169,12 @@ export function LedgerPage() {
           </button>
         ))
       )}
+
+      <button className="ledger-more" type="button" onClick={goToComp}>
+        <span>调休明细</span>
+        <small>{overtimeCount} 条加班 · {compUseCount} 次用掉</small>
+        <i aria-hidden="true">›</i>
+      </button>
 
       <div className="card worth-card">
         <div className="card-head">

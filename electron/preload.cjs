@@ -43,6 +43,9 @@ contextBridge.exposeInMainWorld('dailyDesktop', {
   exportOvertimeCsv: (csv) => ipcRenderer.invoke('work:export-csv', csv),
   readWeekly: () => ipcRenderer.invoke('weekly:read'),
   generateWeekly: () => ipcRenderer.invoke('weekly:generate'),
+  loadWeeklyConfig: () => ipcRenderer.invoke('weekly:config:load'),
+  saveWeeklyConfig: (content) => ipcRenderer.invoke('weekly:config:save', content),
+  resetWeeklyConfig: () => ipcRenderer.invoke('weekly:config:reset'),
   openPath: (target) => ipcRenderer.invoke('system:open-path', target),
   copyText: (text) => ipcRenderer.invoke('system:copy-text', text),
 });

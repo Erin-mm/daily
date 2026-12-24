@@ -1,7 +1,7 @@
 {
   "name": "daily",
   "private": true,
-  "version": "0.3.8",
+  "version": "0.3.9",
   "description": "A local-first macOS desktop daily app.",
   "author": "Erin",
   "type": "module",
@@ -26,6 +26,12 @@
       "dist/**/*",
       "electron/**/*",
       "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "scripts/weekly-report",
+        "to": "weekly-report"
+      }
     ],
     "mac": {
       "category": "public.app-category.productivity",

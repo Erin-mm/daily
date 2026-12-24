@@ -1,4 +1,8 @@
-import type { WeeklySnapshot } from '../types/electron'
+import type {
+  WeeklyConfigFile,
+  WeeklyConfigSaveResult,
+  WeeklySnapshot,
+} from '../types/electron'
 
 export type WeeklyCommit = {
   hash: string
@@ -149,6 +153,50 @@ export async function generateWeeklyReport() {
     return {
       ok: false,
       output: error instanceof Error ? error.message : String(error),
+    }
+  }
+}
+
+const EMPTY_CONFIG: WeeklyConfigFile = { path: '', content: '', config: null }
+
+export async function loadWeeklyConfig(): Promise<WeeklyConfigFile> {
+  if (!window.dailyDesktop?.loadWeeklyConfig) {
+    return EMPTY_CONFIG
+  }
+  try {
+    return await window.dailyDesktop.loadWeeklyConfig()
+  } catch (error) {
+    return {
+      ...EMPTY_CONFIG,
+      error: error instanceof Error ? error.message : String(error),
+    }
+  }
+}
+
+export async function saveWeeklyConfig(content: string): Promise<WeeklyConfigSaveResult> {
+  if (!window.dailyDesktop?.saveWeeklyConfig) {
+    return { ok: false, error: '当前环境不支持保存配置' }
+  }
+  try {
+    return await window.dailyDesktop.saveWeeklyConfig(content)
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+    }
+  }
+}
+
+export async function resetWeeklyConfig(): Promise<WeeklyConfigFile> {
+  if (!window.dailyDesktop?.resetWeeklyConfig) {
+    return EMPTY_CONFIG
+  }
+  try {
+    return await window.dailyDesktop.resetWeeklyConfig()
+  } catch (error) {
+    return {
+      ...EMPTY_CONFIG,
+      error: error instanceof Error ? error.message : String(error),
     }
   }
 }

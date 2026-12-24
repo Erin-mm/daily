@@ -1,0 +1,12 @@
+{
+  "authors": ["yuanmengjie@mcst.org.cn", "袁梦婕"],
+  "reportDir": "/Users/erin/work/vault/周报",
+  "projects": {
+    "影阵": "/Users/erin/work/code/yz-frontend",
+    "云刃": "/Users/erin/work/code/yr-frontend",
+    "3*2": "/Users/erin/work/code/mb-frontend",
+    "nlyz": "/Users/erin/work/code/nlyz",
+    "网评": "/Users/erin/work/code/wp",
+    "擎苍": "/Users/erin/work/code/qc-frontend"
+  }
+}

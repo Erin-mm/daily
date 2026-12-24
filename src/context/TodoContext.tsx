@@ -111,7 +111,7 @@ function withDay(
   }
 }
 
-export type AppView = 'tasks' | 'calendar' | 'diary' | 'diaryList' | 'settings' | 'batch'
+export type AppView = 'tasks' | 'calendar' | 'diary' | 'diaryList' | 'settings' | 'batch' | 'comp'
 
 export type DiaryListEntry = {
   dateKey: string
@@ -181,6 +181,7 @@ type TodoContextValue = {
   diaryError: string
   goBack: () => void
   goToToday: () => void
+  goToComp: () => void
   openDiaryList: () => void
   openDiaryDate: (dateKey: string) => void
   openBatchView: (taskId: string) => void
@@ -211,7 +212,10 @@ type TodoContextValue = {
   clockIn: () => void
   clockOut: () => void
   addOvertime: (input: { dateKey: string; hours: number; note?: string }) => void
+  updateOvertime: (id: string, input: { dateKey: string; hours: number; note?: string }) => void
+  deleteOvertime: (id: string) => void
   useCompTime: (minutes: number) => void
+  undoCompUse: (id: string) => void
   exportOvertimeCsv: () => Promise<void>
 }
 
@@ -302,6 +306,10 @@ export function TodoProvider({
   const hasSelectedDiary = hasDiaryContent(diariesByDate[selectedDate])
   const isDiaryReadOnly = selectedDate > todayKey
   const headerTitle = useMemo(() => {
+    if (currentView === 'comp') {
+      return '调休明细'
+    }
+
     if (currentView === 'settings') {
       return '设置'
     }
@@ -848,6 +856,58 @@ export function TodoProvider({
     [],
   )
 
+  const updateOvertime = useCallback(
+    (id: string, input: { dateKey: string; hours: number; note?: string }) => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(input.dateKey) || !Number.isFinite(input.hours)) {
+        return
+      }
+
+      const minutes = Math.round(input.hours * 60)
+      if (minutes <= 0) {
+        return
+      }
+
+      const clockOutAt = new Date(`${input.dateKey}T17:00:00`)
+      clockOutAt.setMinutes(clockOutAt.getMinutes() + minutes)
+      const updatedAt = new Date().toISOString()
+
+      setWork((current) => ({
+        ...current,
+        overtime: current.overtime.map((entry) => {
+          if (entry.id !== id || entry.deletedAt) {
+            return entry
+          }
+          const next = {
+            ...entry,
+            dateKey: input.dateKey,
+            minutes,
+            clockOutAt: clockOutAt.toISOString(),
+            updatedAt,
+          }
+          if (input.note?.trim()) {
+            next.note = input.note.trim()
+          } else {
+            delete next.note
+          }
+          return next
+        }),
+      }))
+    },
+    [],
+  )
+
+  const deleteOvertime = useCallback((id: string) => {
+    const now = new Date().toISOString()
+    setWork((current) => ({
+      ...current,
+      overtime: current.overtime.map((entry) =>
+        entry.id === id && !entry.deletedAt
+          ? { ...entry, deletedAt: now, updatedAt: now }
+          : entry,
+      ),
+    }))
+  }, [])
+
   const useCompTime = useCallback((minutes: number) => {
     if (!Number.isFinite(minutes) || minutes <= 0) {
       return
@@ -863,6 +923,18 @@ export function TodoProvider({
     }
 
     setWork((current) => ({ ...current, compUses: [...current.compUses, entry] }))
+  }, [])
+
+  const undoCompUse = useCallback((id: string) => {
+    const now = new Date().toISOString()
+    setWork((current) => ({
+      ...current,
+      compUses: current.compUses.map((entry) =>
+        entry.id === id && !entry.deletedAt
+          ? { ...entry, deletedAt: now, updatedAt: now }
+          : entry,
+      ),
+    }))
   }, [])
 
   const exportOvertimeCsv = useCallback(async () => {
@@ -957,6 +1029,11 @@ export function TodoProvider({
     setBatchTaskId(null)
     setCurrentView('tasks')
   }, [todayKey])
+
+  const goToComp = useCallback(() => {
+    pushNavigationSnapshot()
+    setCurrentView('comp')
+  }, [pushNavigationSnapshot])
 
   const openDiaryList = useCallback(() => {
     if (featureSettings.diaryEnabled) {
@@ -1491,6 +1568,7 @@ export function TodoProvider({
       goToSettings,
       goBack,
       goToToday,
+      goToComp,
       selectedDiary,
       diaryEntries,
       updateDiary,
@@ -1522,7 +1600,10 @@ export function TodoProvider({
       clockIn,
       clockOut,
       addOvertime,
+      updateOvertime,
+      deleteOvertime,
       useCompTime,
+      undoCompUse,
       exportOvertimeCsv,
       profile,
       updateProfile,
@@ -1588,7 +1669,10 @@ export function TodoProvider({
       clockIn,
       clockOut,
       addOvertime,
+      updateOvertime,
+      deleteOvertime,
       useCompTime,
+      undoCompUse,
       exportOvertimeCsv,
       profile,
       updateProfile,

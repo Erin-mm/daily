@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { generateWeeklyReport, parseWeeklyMarkdown, readWeeklySnapshot } from '../lib/weekly'
-import type { WeeklySnapshot } from '../types/electron'
+import {
+  generateWeeklyReport,
+  loadWeeklyConfig,
+  parseWeeklyMarkdown,
+  readWeeklySnapshot,
+  resetWeeklyConfig,
+  saveWeeklyConfig,
+} from '../lib/weekly'
+import type { WeeklyConfigFile, WeeklySnapshot } from '../types/electron'
 
 function formatGeneratedAt(value: string) {
   if (!value) {
@@ -17,6 +24,12 @@ function formatGeneratedAt(value: string) {
 
 export function WeeklyPage() {
   const [snapshot, setSnapshot] = useState<WeeklySnapshot | null>(null)
+  const [config, setConfig] = useState<WeeklyConfigFile | null>(null)
+  const [configDraft, setConfigDraft] = useState('')
+  const [configOpen, setConfigOpen] = useState(false)
+  const [editingConfig, setEditingConfig] = useState(false)
+  const [configError, setConfigError] = useState('')
+  const [configNotice, setConfigNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const [output, setOutput] = useState('')
   const [copied, setCopied] = useState(false)
@@ -30,9 +43,17 @@ export function WeeklyPage() {
     setSnapshot(await readWeeklySnapshot())
   }, [])
 
+  const refreshConfig = useCallback(async () => {
+    const file = await loadWeeklyConfig()
+    setConfig(file)
+    setConfigDraft(file.content)
+    return file
+  }, [])
+
   useEffect(() => {
     void refresh()
-  }, [refresh])
+    void refreshConfig()
+  }, [refresh, refreshConfig])
 
   async function handleGenerate() {
     setBusy(true)
@@ -41,6 +62,47 @@ export function WeeklyPage() {
     setOutput(result.output)
     setBusy(false)
     await refresh()
+    await refreshConfig()
+  }
+
+  async function handleSaveConfig() {
+    setConfigError('')
+    setConfigNotice('')
+    const result = await saveWeeklyConfig(configDraft)
+    if (!result.ok) {
+      setConfigError(result.error || '保存配置失败')
+      return
+    }
+    await refreshConfig()
+    await refresh()
+    setEditingConfig(false)
+    setConfigNotice('已保存，下次生成周报时生效')
+  }
+
+  async function toggleConfig() {
+    if (configOpen) {
+      setConfigOpen(false)
+      setEditingConfig(false)
+      setConfigNotice('')
+      setConfigError('')
+      return
+    }
+    setConfigOpen(true)
+    await refreshConfig()
+    await refresh()
+  }
+
+  async function handleResetConfig() {
+    if (!window.confirm('恢复为默认采集项目？当前自定义配置会被覆盖。')) {
+      return
+    }
+    setConfigError('')
+    setConfigNotice('')
+    await resetWeeklyConfig()
+    await refreshConfig()
+    await refresh()
+    setEditingConfig(false)
+    setConfigNotice('已恢复默认配置')
   }
 
   async function copySummary() {
@@ -171,8 +233,79 @@ export function WeeklyPage() {
 
       {output && <pre className="week-log">{output}</pre>}
 
+      <div className="week-config-toggle">
+        <button type="button" onClick={() => void toggleConfig()}>
+          采集项目配置 <span>{configOpen ? '收起' : '›'}</span>
+        </button>
+      </div>
+
+      {configOpen && (
+        <section className="card week-config">
+          <p className="week-config-path">
+            <code>{config?.path || snapshot?.configPath || ''}</code>
+          </p>
+          <div className="week-config-actions">
+            <button
+              type="button"
+              onClick={() => {
+                const target = config?.path || snapshot?.configPath
+                if (target) {
+                  void window.dailyDesktop?.openPath(target)
+                }
+              }}
+            >
+              打开配置文件
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingConfig((open) => !open)
+                setConfigError('')
+                setConfigNotice('')
+                if (!editingConfig) {
+                  setConfigDraft(config?.content || '')
+                }
+              }}
+            >
+              {editingConfig ? '收起编辑' : '在应用内编辑'}
+            </button>
+            <button type="button" className="ghost" onClick={() => void handleResetConfig()}>
+              恢复默认
+            </button>
+          </div>
+          {configNotice && <p className="week-config-notice">{configNotice}</p>}
+          {configError && <p className="error-message">{configError}</p>}
+          {config?.error && <p className="error-message">{config.error}</p>}
+          {editingConfig && (
+            <div className="week-config-editor">
+              <textarea
+                value={configDraft}
+                onChange={(event) => setConfigDraft(event.target.value)}
+                spellCheck={false}
+                rows={12}
+              />
+              <div className="week-config-actions">
+                <button type="button" className="primary" onClick={() => void handleSaveConfig()}>
+                  保存配置
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingConfig(false)
+                    setConfigDraft(config?.content || '')
+                    setConfigError('')
+                  }}
+                >
+                  取消
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
       <p className="foot-note">
-        只读 <code>~/.cursor/weekly-report</code> 和 vault 里的周报，不改业务仓库。AI 总结由脚本自己调用。
+        只读配置里的项目和 vault 里的周报，不改业务仓库。AI 总结由脚本自己调用。
       </p>
     </>
   )
