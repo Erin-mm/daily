@@ -58,7 +58,11 @@ export type DiarySyncData = {
   deletedAtByDate: Record<string, string>
 }
 
+export type AppTheme = 'mint' | 'native' | 'journal' | 'candy' | 'glass'
+
 export type WorkSettings = {
+  /** 界面风格，默认薄荷 */
+  theme: AppTheme
   monthlySalary: number
   workStart: string
   workEnd: string
@@ -156,6 +160,37 @@ export type WeeklyConfigSaveResult = {
   error?: string
 }
 
+export type WeeklyPromptFile = {
+  path: string
+  content: string
+  error?: string
+}
+
+export type WeeklyPromptSaveResult = {
+  ok: boolean
+  path?: string
+  error?: string
+}
+
+export type WeeklySchedule = {
+  enabled: boolean
+  weekday: number
+  hour: number
+  minute: number
+  lastRunKey: string
+}
+
+export type AiKeyStatus = {
+  configured: boolean
+  tail: string
+  error?: string
+}
+
+export type AiKeySaveResult = AiKeyStatus & {
+  ok: boolean
+  error?: string
+}
+
 export type DailyBackup = {
   format: 'daily-backup'
   version: 1 | 2
@@ -206,7 +241,16 @@ declare global {
       loadWeeklyConfig: () => Promise<WeeklyConfigFile>
       saveWeeklyConfig: (content: string) => Promise<WeeklyConfigSaveResult>
       resetWeeklyConfig: () => Promise<WeeklyConfigFile>
+      loadWeeklyPrompt: () => Promise<WeeklyPromptFile>
+      saveWeeklyPrompt: (content: string) => Promise<WeeklyPromptSaveResult>
+      resetWeeklyPrompt: () => Promise<WeeklyPromptFile>
+      getWeeklySchedule: () => Promise<WeeklySchedule>
+      saveWeeklySchedule: (data: WeeklySchedule) => Promise<WeeklySchedule>
+      getAiKeyStatus: () => Promise<AiKeyStatus>
+      saveAiKey: (key: string) => Promise<AiKeySaveResult>
+      clearAiKey: () => Promise<AiKeyStatus>
       openPath: (target: string) => Promise<void>
+      openUrl: (url: string) => Promise<void>
       copyText: (text: string) => Promise<void>
     }
   }

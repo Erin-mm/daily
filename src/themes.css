@@ -1,0 +1,1616 @@
+/* ============================================================
+   Daily · 风格主题
+   默认（mint 薄荷轻快）由 index.css 的 :root 变量直接提供，
+   这里只写其余四套风格的覆盖：A 静雅原生 / B 奶油手账 / C 糖果果冻 / D 液态玻璃。
+   每套主题的第一段改设计变量，第二段改首页几个关键组件的形态。
+   ============================================================ */
+
+/* ============================================================
+   A 静雅原生 · 冷灰画布 + 白卡细线，钴蓝只标「当前 / 完成」
+   ============================================================ */
+
+:root[data-theme='native'] {
+  --bg: #e9ecf0;
+  --surface: #ffffff;
+  --surface-2: #f1f3f6;
+  --surface-muted: #f1f3f6;
+
+  --line: rgba(24, 34, 48, 0.08);
+  --line-soft: rgba(24, 34, 48, 0.05);
+  --border: rgba(24, 34, 48, 0.08);
+
+  --ink: #1f2429;
+  --ink-2: #5c6672;
+  --ink-3: #8e97a2;
+  --text: #3a424c;
+  --text-strong: #1f2429;
+  --text-soft: #5c6672;
+  --text-muted: #8e97a2;
+
+  --green: #3f82f7;
+  --green-ink: #2b64c1;
+  --green-wash: rgba(63, 130, 247, 0.1);
+  --accent: #3f82f7;
+
+  --sun: #e0a13c;
+  --sun-ink: #a06a14;
+  --sun-wash: rgba(224, 161, 60, 0.12);
+
+  --sky: #3f82f7;
+  --sky-ink: #2b64c1;
+  --sky-wash: rgba(63, 130, 247, 0.09);
+
+  --coral: #e07a63;
+  --coral-ink: #b4543e;
+  --coral-wash: rgba(224, 122, 99, 0.1);
+
+  --success: #2ea86b;
+  --danger: #c0504d;
+
+  --r-lg: 16px;
+  --r-md: 12px;
+  --r-sm: 9px;
+
+  --sh-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 6px 16px rgba(16, 24, 40, 0.04);
+  --sh-soft: 0 1px 2px rgba(16, 24, 40, 0.03);
+}
+
+:root[data-theme='native'] .eyebrow {
+  color: #8e97a2;
+  letter-spacing: 0.09em;
+  font-weight: 600;
+  text-transform: none;
+}
+
+:root[data-theme='native'] .win-top h1 {
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #1f2429;
+}
+
+:root[data-theme='native'] .icon-btn {
+  width: 32px;
+  height: 32px;
+  border-color: transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #8e97a2;
+  box-shadow: none;
+}
+
+:root[data-theme='native'] .icon-btn:hover {
+  transform: none;
+  background: rgba(20, 30, 50, 0.05);
+  color: #1f2429;
+}
+
+:root[data-theme='native'] .task-hero {
+  padding: 6px 8px 8px;
+  border: 1px solid rgba(24, 34, 48, 0.07);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--sh-card);
+}
+
+:root[data-theme='native'] .task-hero .list-head {
+  margin: 8px 6px 2px;
+  align-items: center;
+}
+
+:root[data-theme='native'] .task-hero .list-head p {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: #55606e;
+}
+
+:root[data-theme='native'] .hero-sun {
+  display: none;
+}
+
+:root[data-theme='native'] .task-hero .list-head > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #3f82f7;
+}
+
+:root[data-theme='native'] .task-list {
+  gap: 0;
+}
+
+:root[data-theme='native'] .task-hero .task,
+:root[data-theme='native'] .task-hero .task:hover {
+  padding: 11px 6px;
+  border: 0;
+  border-top: 1px solid #eceff2;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+:root[data-theme='native'] .task-hero .task-check .box,
+:root[data-theme='native'] .task-check .box {
+  width: 17px;
+  height: 17px;
+  border: 1.5px solid #c6ccd4;
+  background: #fff;
+}
+
+:root[data-theme='native'] .task.done .box {
+  border-color: #3f82f7;
+  background: #3f82f7;
+}
+
+:root[data-theme='native'] .task.done .task-text {
+  color: #9aa3ad;
+  text-decoration-color: #c6ccd4;
+}
+
+:root[data-theme='native'] .task-hero .add-task,
+:root[data-theme='native'] .add-task {
+  display: inline-flex;
+  align-self: flex-start;
+  width: auto;
+  margin-top: 4px;
+  padding: 7px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #2b64c1;
+  font-weight: 500;
+}
+
+:root[data-theme='native'] .task-hero .add-task:hover,
+:root[data-theme='native'] .add-task:hover {
+  background: rgba(63, 130, 247, 0.07);
+  color: #2b64c1;
+}
+
+:root[data-theme='native'] .shift-strip {
+  gap: 8px;
+  padding: 12px 8px 0;
+  border: 0;
+  border-top: 1px solid #e6eaee;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+:root[data-theme='native'] .strip-countdown strong {
+  color: #1f2429;
+}
+
+:root[data-theme='native'] .strip-detail {
+  color: #8e97a2;
+  font-weight: 500;
+}
+
+:root[data-theme='native'] .strip-detail:hover {
+  color: #3f82f7;
+}
+
+:root[data-theme='native'] .strip-metrics b.money {
+  color: #3f82f7;
+}
+
+:root[data-theme='native'] .shift-card {
+  border-color: rgba(24, 34, 48, 0.07);
+  background: #fff;
+}
+
+:root[data-theme='native'] .diary-row {
+  padding: 2px 0;
+  border: 0;
+  border-top: 1px solid #e6eaee;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+:root[data-theme='native'] .diary-row:hover {
+  border-color: #d5dbe2;
+}
+
+:root[data-theme='native'] .diary-row .heart {
+  color: #3f82f7;
+}
+
+:root[data-theme='native'] .tabs {
+  margin: 2px 14px 12px;
+  padding: 3px;
+  border: 1px solid #e2e6eb;
+  border-radius: 999px;
+  background: #f2f5f7;
+  backdrop-filter: none;
+}
+
+:root[data-theme='native'] .tabs button {
+  flex-direction: row;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 0;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: #55606e;
+}
+
+:root[data-theme='native'] .tabs button svg {
+  width: 14px;
+  height: 14px;
+}
+
+:root[data-theme='native'] .tabs button.on {
+  background: #fff;
+  color: #1f2429;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(20, 30, 50, 0.1);
+}
+
+/* ============================================================
+   B 奶油手账 · 宋体标题、虚线勾选、胶带便签
+   ============================================================ */
+
+:root[data-theme='journal'] {
+  --bg: #f4ebda;
+  --surface: #fffdf7;
+  --surface-2: #fbf3e4;
+  --surface-muted: #fbf3e4;
+
+  --line: rgba(150, 110, 60, 0.22);
+  --line-soft: rgba(150, 110, 60, 0.13);
+  --border: rgba(150, 110, 60, 0.22);
+
+  --ink: #2f2318;
+  --ink-2: #6b5440;
+  --ink-3: #a08b72;
+  --text: #4a3a2a;
+  --text-strong: #2f2318;
+  --text-soft: #6b5440;
+  --text-muted: #a08b72;
+
+  --green: #d98f6a;
+  --green-ink: #b3572f;
+  --green-wash: rgba(217, 143, 106, 0.15);
+  --accent: #d98f6a;
+
+  --sun: #d9a05b;
+  --sun-ink: #a86a22;
+  --sun-wash: rgba(217, 160, 91, 0.16);
+
+  --sky: #b96a48;
+  --sky-ink: #9c4f33;
+  --sky-wash: rgba(185, 106, 72, 0.12);
+
+  --coral: #d98f6a;
+  --coral-ink: #b3572f;
+  --coral-wash: rgba(217, 143, 106, 0.15);
+
+  --success: #7a9a5b;
+  --danger: #b4543f;
+
+  --r-lg: 20px;
+  --r-md: 15px;
+  --r-sm: 10px;
+
+  --sh-card: 0 4px 14px rgba(120, 84, 40, 0.07);
+  --sh-soft: 0 2px 6px rgba(120, 84, 40, 0.05);
+}
+
+:root[data-theme='journal'] .app-shell {
+  background:
+    radial-gradient(rgba(170, 130, 80, 0.16) 1px, transparent 1px) 0 0 / 11px 11px,
+    #f4ebda;
+}
+
+:root[data-theme='journal'] .eyebrow {
+  color: #b96a48;
+  letter-spacing: 0.14em;
+  text-transform: none;
+}
+
+:root[data-theme='journal'] .win-top h1 {
+  font-family: 'Songti SC', 'Noto Serif SC', 'STSong', serif;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: #2f2318;
+}
+
+:root[data-theme='journal'] .icon-btn {
+  width: 31px;
+  height: 31px;
+  border: 1px solid #e6d8c2;
+  border-radius: 50%;
+  background: #fbf6ec;
+  color: #9c8168;
+  box-shadow: none;
+}
+
+:root[data-theme='journal'] .icon-btn:hover {
+  transform: none;
+  background: #fff8ec;
+}
+
+:root[data-theme='journal'] .icon-btn svg {
+  stroke-width: 1.5;
+}
+
+:root[data-theme='journal'] .task-hero {
+  padding: 6px 14px 12px;
+  border: 1px solid #eedfc7;
+  border-radius: 16px;
+  background: #fffaf0;
+  box-shadow: none;
+}
+
+:root[data-theme='journal'] .task-hero .list-head {
+  margin: 10px 2px 4px;
+  align-items: center;
+}
+
+:root[data-theme='journal'] .task-hero .list-head p {
+  font-family: 'Songti SC', 'Noto Serif SC', 'STSong', serif;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: #3a2b1e;
+}
+
+:root[data-theme='journal'] .hero-sun {
+  width: 15px;
+  height: 15px;
+  color: #d9a05b;
+}
+
+:root[data-theme='journal'] .hero-sun svg {
+  width: 15px;
+  height: 15px;
+}
+
+:root[data-theme='journal'] .task-hero .list-head > span {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1.5px solid #dd9772;
+  border-radius: 50%;
+  background: #fff7ea;
+  color: #b3572f;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transform: rotate(-8deg);
+  box-shadow:
+    inset 0 0 0 2px #fff7ea,
+    inset 0 0 0 3px rgba(221, 151, 114, 0.35);
+}
+
+:root[data-theme='journal'] .task-list {
+  gap: 0;
+}
+
+:root[data-theme='journal'] .task-hero .task,
+:root[data-theme='journal'] .task-hero .task:hover {
+  padding: 11px 2px;
+  border: 0;
+  border-top: 1px dashed #e8d8be;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+:root[data-theme='journal'] .task-hero .task-check .box,
+:root[data-theme='journal'] .task-check .box {
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid #b9a58a;
+  border-radius: 6px;
+  background: #fff;
+}
+
+:root[data-theme='journal'] .task.done .box {
+  border-color: #d98f6a;
+  background: #d98f6a;
+  transform: rotate(-4deg);
+}
+
+:root[data-theme='journal'] .task.done .task-text {
+  color: #a8947b;
+  text-decoration-color: #c9b79e;
+}
+
+:root[data-theme='journal'] .task-fish {
+  font-style: italic;
+  color: #a08b72;
+}
+
+:root[data-theme='journal'] .task-hero .add-task,
+:root[data-theme='journal'] .add-task {
+  display: inline-flex;
+  align-self: flex-start;
+  width: auto;
+  margin-top: 4px;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px dashed #dba98d;
+  border-radius: 0;
+  background: none;
+  color: #b3572f;
+  font-weight: 600;
+}
+
+:root[data-theme='journal'] .task-hero .add-task:hover,
+:root[data-theme='journal'] .add-task:hover {
+  background: none;
+  color: #8f4224;
+}
+
+:root[data-theme='journal'] .shift-strip {
+  position: relative;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 13px 14px 12px;
+  border: 1px solid #f0dcb8;
+  border-radius: 14px;
+  background: #fdf1dc;
+  box-shadow: none;
+}
+
+:root[data-theme='journal'] .shift-strip::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 26px;
+  width: 48px;
+  height: 14px;
+  border-radius: 2px;
+  background: rgba(214, 178, 120, 0.62);
+  transform: rotate(-3deg);
+}
+
+:root[data-theme='journal'] .strip-countdown strong {
+  font-family: 'Songti SC', 'Noto Serif SC', 'STSong', serif;
+  color: #b3572f;
+}
+
+:root[data-theme='journal'] .strip-detail {
+  color: #a08b72;
+  font-weight: 600;
+}
+
+:root[data-theme='journal'] .strip-detail:hover {
+  color: #b3572f;
+}
+
+:root[data-theme='journal'] .strip-metrics {
+  color: #8a745c;
+}
+
+:root[data-theme='journal'] .strip-metrics b {
+  color: #4a3a2a;
+}
+
+:root[data-theme='journal'] .strip-metrics b.money {
+  color: #b3572f;
+}
+
+:root[data-theme='journal'] .shift-card {
+  border-color: #eedfc7;
+  background: #fffaf0;
+}
+
+:root[data-theme='journal'] .diary-row {
+  border: 0;
+  border-radius: 14px;
+  background: #fdeee6;
+  box-shadow: none;
+}
+
+:root[data-theme='journal'] .diary-row-main {
+  color: #7c4a36;
+  font-weight: 600;
+}
+
+:root[data-theme='journal'] .diary-row .heart {
+  color: #d98f6a;
+}
+
+:root[data-theme='journal'] .diary-row .hint {
+  font-family: 'Songti SC', 'Noto Serif SC', 'STSong', serif;
+  font-style: italic;
+  color: #b08a76;
+}
+
+:root[data-theme='journal'] .tabs {
+  border-top: 1px solid #e8dac3;
+  background: rgba(255, 253, 247, 0.92);
+  backdrop-filter: none;
+}
+
+:root[data-theme='journal'] .tabs button {
+  color: #9c8870;
+}
+
+:root[data-theme='journal'] .tabs button.on {
+  background: #fffaf0;
+  color: #3a2b1e;
+  box-shadow: inset 0 0 0 1px #e6d6bb;
+}
+
+/* ============================================================
+   C 糖果果冻 · 水果软糖色：薄荷、草莓、蜜桃、苏打，果冻待办 + 莓果胶囊底栏
+   ============================================================ */
+
+:root[data-theme='candy'] {
+  --bg: #fffaf7;
+  --surface: #ffffff;
+  --surface-2: #fff3ec;
+  --surface-muted: #fff3ec;
+
+  --line: rgba(45, 150, 170, 0.16);
+  --line-soft: rgba(45, 150, 170, 0.09);
+  --border: rgba(45, 150, 170, 0.16);
+
+  --ink: #2e2140;
+  --ink-2: #6b5d80;
+  --ink-3: #a79bb8;
+  --text: #44365a;
+  --text-strong: #2e2140;
+  --text-soft: #6b5d80;
+  --text-muted: #a79bb8;
+
+  --green: #1fcfa1;
+  --green-ink: #0e8f70;
+  --green-wash: rgba(31, 207, 161, 0.14);
+  --accent: #ff5f8f;
+
+  --sun: #ff9a52;
+  --sun-ink: #c05a16;
+  --sun-wash: rgba(255, 154, 82, 0.16);
+
+  --sky: #4aa8ff;
+  --sky-ink: #1b7ad6;
+  --sky-wash: rgba(74, 168, 255, 0.13);
+
+  --coral: #ff5f8f;
+  --coral-ink: #d93b6e;
+  --coral-wash: rgba(255, 95, 143, 0.14);
+
+  --success: #1fcfa1;
+  --danger: #e0457b;
+
+  --r-lg: 26px;
+  --r-md: 20px;
+  --r-sm: 13px;
+
+  --sh-card: 0 10px 24px rgba(255, 95, 143, 0.09);
+  --sh-soft: 0 4px 12px rgba(255, 95, 143, 0.07);
+
+  --ui: ui-rounded, 'SF Pro Rounded', 'PingFang SC', ui-sans-serif, system-ui, sans-serif;
+}
+
+:root[data-theme='candy'] .app-shell {
+  background:
+    radial-gradient(110% 85% at 0% 0%, #d6f6ec 0%, transparent 55%),
+    radial-gradient(105% 85% at 100% 0%, #dcebff 0%, transparent 55%),
+    radial-gradient(100% 75% at 45% 100%, #fff0dd 0%, transparent 58%),
+    #fbfdfb;
+}
+
+:root[data-theme='candy'] .eyebrow {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #dffaf0;
+  color: #0e8f70;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+:root[data-theme='candy'] .win-top h1 {
+  margin-top: 4px;
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #2e2140;
+}
+
+:root[data-theme='candy'] .icon-btn {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: #efeaff;
+  color: #6b5ce7;
+  box-shadow: 0 2px 6px rgba(255, 95, 143, 0.08);
+}
+
+:root[data-theme='candy'] .icon-btn:nth-child(1) {
+  background: #dffaf0;
+  color: #0e8f70;
+}
+
+:root[data-theme='candy'] .icon-btn:nth-child(2) {
+  background: #fff0dd;
+  color: #c05a16;
+}
+
+:root[data-theme='candy'] .icon-btn:nth-child(3) {
+  background: #e3f1ff;
+  color: #1b7ad6;
+}
+
+:root[data-theme='candy'] .icon-btn:nth-child(4) {
+  background: #e5eaff;
+  color: #4f5fd6;
+}
+
+:root[data-theme='candy'] .icon-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(0.97);
+}
+
+/* 顶部第一视觉：工作中果冻卡 */
+:root[data-theme='candy'] .shift-strip {
+  gap: 10px;
+  padding: 14px 14px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 24px;
+  background:
+    radial-gradient(120% 130% at 0% 0%, #cff5e8 0%, transparent 58%),
+    radial-gradient(120% 130% at 100% 0%, #d5e8ff 0%, transparent 56%),
+    radial-gradient(120% 130% at 100% 100%, #ffe9d2 0%, transparent 56%),
+    #f8fcfb;
+  box-shadow:
+    0 12px 26px rgba(31, 175, 150, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+:root[data-theme='candy'] .shift-strip .chip--live {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #24d6a6, #3bb8ff);
+  color: #fff;
+  font-weight: 800;
+  box-shadow: 0 4px 10px rgba(36, 214, 166, 0.3);
+}
+
+:root[data-theme='candy'] .chip--live {
+  background: #fff;
+  color: #2e2140;
+}
+
+:root[data-theme='candy'] .strip-countdown strong {
+  background: linear-gradient(135deg, #0fae8b, #2f9bff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 800;
+}
+
+:root[data-theme='candy'] .strip-countdown strong .cd-unit {
+  color: #2f9bff;
+  -webkit-text-fill-color: #2f9bff;
+}
+
+:root[data-theme='candy'] .strip-countdown span {
+  color: #8a7a9e;
+  font-weight: 600;
+}
+
+:root[data-theme='candy'] .strip-detail {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  color: #0e8f70;
+  font-weight: 800;
+  box-shadow: 0 2px 6px rgba(31, 175, 150, 0.12);
+}
+
+:root[data-theme='candy'] .strip-detail:hover {
+  color: #0b735a;
+}
+
+:root[data-theme='candy'] .strip-metrics {
+  gap: 6px;
+  color: #6b5d80;
+  font-weight: 700;
+}
+
+:root[data-theme='candy'] .strip-metrics span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.95),
+    0 2px 6px rgba(31, 175, 150, 0.07);
+}
+
+:root[data-theme='candy'] .strip-metrics span::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #1fcfa1;
+}
+
+:root[data-theme='candy'] .strip-metrics span:nth-child(2)::before {
+  background: #ff9a52;
+}
+
+:root[data-theme='candy'] .strip-metrics span:nth-child(3)::before {
+  background: #4aa8ff;
+}
+
+:root[data-theme='candy'] .strip-metrics b {
+  color: #2e2140;
+}
+
+:root[data-theme='candy'] .strip-metrics b.money {
+  color: #e0552e;
+}
+
+:root[data-theme='candy'] .shift-card {
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  background:
+    radial-gradient(120% 120% at 0% 0%, #d4f5ea 0%, transparent 58%),
+    radial-gradient(120% 120% at 100% 100%, #d6e9ff 0%, transparent 58%),
+    #f9fcfb;
+  box-shadow: 0 10px 24px rgba(31, 175, 150, 0.1);
+}
+
+/* 待办：四色水果软糖，轮着来 */
+:root[data-theme='candy'] .task-hero {
+  padding: 2px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+:root[data-theme='candy'] .task-hero .list-head {
+  margin: 0 3px 8px;
+  align-items: center;
+}
+
+:root[data-theme='candy'] .task-hero .list-head p {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0;
+  color: #2e2140;
+}
+
+:root[data-theme='candy'] .hero-sun {
+  color: #ff9a52;
+}
+
+:root[data-theme='candy'] .task-hero .list-head > span {
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #24d6a6, #3bb8ff);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 4px 10px rgba(36, 214, 166, 0.26);
+}
+
+:root[data-theme='candy'] .task-list {
+  gap: 7px;
+}
+
+:root[data-theme='candy'] .task-hero .task,
+:root[data-theme='candy'] .task-hero .task:hover {
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 17px;
+  background: linear-gradient(135deg, #dcfaf0, #cdf5e6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 4px 10px rgba(31, 207, 161, 0.12);
+  font-weight: 700;
+  color: #24363d;
+}
+
+:root[data-theme='candy'] .task-hero .task:nth-child(4n + 2),
+:root[data-theme='candy'] .task-hero .task:nth-child(4n + 2):hover {
+  background: linear-gradient(135deg, #fff0f3, #ffe3ea);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 4px 10px rgba(255, 125, 165, 0.09);
+  color: #4a2a38;
+}
+
+:root[data-theme='candy'] .task-hero .task:nth-child(4n + 3),
+:root[data-theme='candy'] .task-hero .task:nth-child(4n + 3):hover {
+  background: linear-gradient(135deg, #ffe9d6, #ffdcc0);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 4px 10px rgba(255, 154, 82, 0.14);
+  color: #4a3220;
+}
+
+:root[data-theme='candy'] .task-hero .task:nth-child(4n),
+:root[data-theme='candy'] .task-hero .task:nth-child(4n):hover {
+  background: linear-gradient(135deg, #e0edff, #cfe2ff);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 4px 10px rgba(74, 168, 255, 0.14);
+  color: #23334f;
+}
+
+:root[data-theme='candy'] .task-hero .task-check .box,
+:root[data-theme='candy'] .task-check .box {
+  width: 19px;
+  height: 19px;
+  border: 2px solid rgba(31, 207, 161, 0.5);
+  background: rgba(255, 255, 255, 0.9);
+}
+
+:root[data-theme='candy'] .task-hero .task:nth-child(4n + 2) .task-check .box {
+  border-color: rgba(255, 125, 165, 0.6);
+}
+
+:root[data-theme='candy'] .task-hero .task:nth-child(4n + 3) .task-check .box {
+  border-color: rgba(255, 154, 82, 0.58);
+}
+
+:root[data-theme='candy'] .task-hero .task:nth-child(4n) .task-check .box {
+  border-color: rgba(74, 168, 255, 0.5);
+}
+
+:root[data-theme='candy'] .task.done .box {
+  border-color: #1fcfa1;
+  background: linear-gradient(135deg, #2ad9ae, #12b98f);
+  box-shadow: 0 3px 8px rgba(31, 207, 161, 0.38);
+}
+
+:root[data-theme='candy'] .task-hero .task:nth-child(4n + 2).done .box {
+  border-color: #ff7aa8;
+  background: linear-gradient(135deg, #ff9dbd, #ff7aa8);
+  box-shadow: 0 3px 8px rgba(255, 122, 168, 0.3);
+}
+
+:root[data-theme='candy'] .task-hero .task:nth-child(4n + 3).done .box {
+  border-color: #ff9a52;
+  background: linear-gradient(135deg, #ffb070, #ff8f42);
+  box-shadow: 0 3px 8px rgba(255, 154, 82, 0.36);
+}
+
+:root[data-theme='candy'] .task-hero .task:nth-child(4n).done .box {
+  border-color: #4aa8ff;
+  background: linear-gradient(135deg, #6bb8ff, #3d9bff);
+  box-shadow: 0 3px 8px rgba(74, 168, 255, 0.36);
+}
+
+:root[data-theme='candy'] .task.done .task-text {
+  color: #7d728f;
+  text-decoration-color: rgba(125, 114, 143, 0.45);
+}
+
+:root[data-theme='candy'] .task-hero .add-task,
+:root[data-theme='candy'] .add-task {
+  justify-content: center;
+  margin-top: 9px;
+  padding: 11px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #ffb65c, #ff8a4c);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 10px 20px rgba(255, 138, 76, 0.28);
+}
+
+:root[data-theme='candy'] .task-hero .add-task:hover,
+:root[data-theme='candy'] .add-task:hover {
+  background: linear-gradient(135deg, #ffac4a, #ff7f3c);
+  color: #fff;
+}
+
+:root[data-theme='candy'] .diary-row {
+  border: 0;
+  border-radius: 17px;
+  background: linear-gradient(120deg, #fff5f8, #fffdfd);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.9),
+    0 6px 14px rgba(255, 95, 143, 0.07);
+}
+
+:root[data-theme='candy'] .diary-row-main {
+  color: #8a5a70;
+  font-weight: 800;
+}
+
+:root[data-theme='candy'] .diary-row .heart {
+  color: #ff6f9c;
+}
+
+:root[data-theme='candy'] .diary-row .hint {
+  color: #bfa3b2;
+}
+
+:root[data-theme='candy'] .tabs {
+  gap: 2px;
+  margin: 2px 12px 12px;
+  padding: 5px;
+  border: 0;
+  border-radius: 999px;
+  background: #1f2a46;
+  box-shadow: 0 8px 18px rgba(31, 42, 70, 0.26);
+  backdrop-filter: none;
+}
+
+:root[data-theme='candy'] .tabs button {
+  padding: 6px 0;
+  border-radius: 999px;
+  color: #b9c6dd;
+}
+
+:root[data-theme='candy'] .tabs button.on {
+  background: linear-gradient(135deg, #24d6a6, #3bb8ff);
+  color: #fff;
+  font-weight: 800;
+}
+
+/* ============================================================
+   D 液态玻璃 · 磨砂玻璃浮在彩霞上，控件是悬浮小胶囊
+   ============================================================ */
+
+:root[data-theme='glass'] {
+  --bg: #dfe7f7;
+  --surface: rgba(255, 255, 255, 0.44);
+  --surface-2: rgba(255, 255, 255, 0.34);
+  --surface-muted: rgba(255, 255, 255, 0.34);
+
+  --line: rgba(255, 255, 255, 0.66);
+  --line-soft: rgba(255, 255, 255, 0.5);
+  --border: rgba(255, 255, 255, 0.66);
+
+  --ink: #10172a;
+  --ink-2: rgba(20, 27, 46, 0.68);
+  --ink-3: rgba(20, 27, 46, 0.5);
+  --text: #1c2540;
+  --text-strong: #10172a;
+  --text-soft: rgba(20, 27, 46, 0.68);
+  --text-muted: rgba(20, 27, 46, 0.5);
+
+  --green: #0a84ff;
+  --green-ink: #0a6fd6;
+  --green-wash: rgba(10, 132, 255, 0.13);
+  --accent: #0a84ff;
+
+  --sun: #ff9f43;
+  --sun-ink: #c76a12;
+  --sun-wash: rgba(255, 159, 67, 0.18);
+
+  --sky: #0a84ff;
+  --sky-ink: #0a6fd6;
+  --sky-wash: rgba(10, 132, 255, 0.12);
+
+  --coral: #ff5c8a;
+  --coral-ink: #d13a6b;
+  --coral-wash: rgba(255, 92, 138, 0.14);
+
+  --success: #0a84ff;
+  --danger: #d13a6b;
+
+  --r-lg: 22px;
+  --r-md: 18px;
+  --r-sm: 12px;
+
+  --sh-card: 0 10px 26px rgba(50, 70, 130, 0.1);
+  --sh-soft: 0 4px 12px rgba(50, 70, 130, 0.06);
+}
+
+:root[data-theme='glass'] .app-shell {
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.3)),
+    radial-gradient(130% 110% at 0% 0%, #ff8a3d 0%, rgba(255, 138, 61, 0) 72%),
+    radial-gradient(130% 110% at 100% 0%, #ff5c93 0%, rgba(255, 92, 147, 0) 72%),
+    radial-gradient(130% 115% at 100% 100%, #2b8cff 0%, rgba(43, 140, 255, 0) 74%),
+    radial-gradient(130% 115% at 0% 100%, #1fd18e 0%, rgba(31, 209, 142, 0) 72%),
+    #dfe7f7;
+}
+
+:root[data-theme='glass'] .eyebrow {
+  color: rgba(20, 27, 46, 0.58);
+  letter-spacing: 0.08em;
+  font-weight: 600;
+  text-transform: none;
+}
+
+:root[data-theme='glass'] .win-top h1 {
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #10172a;
+}
+
+:root[data-theme='glass'] .icon-btn {
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.42);
+  color: rgba(16, 23, 42, 0.72);
+  box-shadow: 0 3px 8px rgba(50, 70, 130, 0.12);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+:root[data-theme='glass'] .icon-btn:hover {
+  transform: none;
+  background: rgba(255, 255, 255, 0.62);
+}
+
+:root[data-theme='glass'] .task-hero {
+  padding: 12px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.66);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.34);
+  box-shadow:
+    0 10px 26px rgba(50, 70, 130, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+}
+
+:root[data-theme='glass'] .task-hero .list-head {
+  margin: 0 3px 2px;
+  align-items: center;
+}
+
+:root[data-theme='glass'] .task-hero .list-head p {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: #10172a;
+}
+
+:root[data-theme='glass'] .hero-sun {
+  color: #ff9f43;
+}
+
+:root[data-theme='glass'] .task-hero .list-head > span {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(10, 132, 255, 0.13);
+  color: #0a6fd6;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+:root[data-theme='glass'] .task-list {
+  gap: 6px;
+  margin-top: 6px;
+}
+
+:root[data-theme='glass'] .task-hero .task,
+:root[data-theme='glass'] .task-hero .task:hover {
+  padding: 10px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.36);
+  box-shadow: none;
+}
+
+:root[data-theme='glass'] .task-hero .task-check .box,
+:root[data-theme='glass'] .task-check .box {
+  width: 19px;
+  height: 19px;
+  border: 1.5px solid rgba(20, 27, 46, 0.24);
+  background: rgba(255, 255, 255, 0.5);
+}
+
+:root[data-theme='glass'] .task.done .box {
+  border-color: transparent;
+  background: linear-gradient(135deg, #4db3ff, #0a84ff);
+  box-shadow: 0 3px 8px rgba(10, 132, 255, 0.36);
+}
+
+:root[data-theme='glass'] .task.done .task-text {
+  color: rgba(20, 27, 46, 0.5);
+  text-decoration-color: rgba(20, 27, 46, 0.28);
+}
+
+:root[data-theme='glass'] .task-hero .add-task,
+:root[data-theme='glass'] .add-task {
+  justify-content: center;
+  margin-top: 8px;
+  padding: 9px;
+  border: 1px dashed rgba(20, 27, 46, 0.2);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.34);
+  color: #0a6fd6;
+  font-weight: 600;
+}
+
+:root[data-theme='glass'] .task-hero .add-task:hover,
+:root[data-theme='glass'] .add-task:hover {
+  background: rgba(255, 255, 255, 0.52);
+  color: #0a6fd6;
+}
+
+:root[data-theme='glass'] .shift-strip {
+  gap: 7px;
+  padding: 11px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+
+:root[data-theme='glass'] .strip-countdown strong {
+  color: #0a6fd6;
+}
+
+:root[data-theme='glass'] .strip-detail {
+  color: #0a6fd6;
+  font-weight: 600;
+}
+
+:root[data-theme='glass'] .strip-detail:hover {
+  color: #0a5db8;
+}
+
+:root[data-theme='glass'] .strip-metrics {
+  color: rgba(20, 27, 46, 0.58);
+}
+
+:root[data-theme='glass'] .strip-metrics b {
+  color: #141b2e;
+}
+
+:root[data-theme='glass'] .strip-metrics b.money {
+  color: #0a6fd6;
+}
+
+:root[data-theme='glass'] .shift-card {
+  border-color: rgba(255, 255, 255, 0.62);
+  background: rgba(255, 255, 255, 0.36);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+:root[data-theme='glass'] .diary-row {
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.3);
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+:root[data-theme='glass'] .diary-row-main {
+  font-weight: 600;
+  color: #141b2e;
+}
+
+:root[data-theme='glass'] .diary-row .heart {
+  color: #ff5c8a;
+}
+
+:root[data-theme='glass'] .diary-row .hint {
+  color: rgba(20, 27, 46, 0.48);
+}
+
+:root[data-theme='glass'] .tabs {
+  margin: 2px 14px 12px;
+  padding: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 6px 16px rgba(50, 70, 130, 0.14);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+:root[data-theme='glass'] .tabs button {
+  border-radius: 999px;
+  color: rgba(20, 27, 46, 0.62);
+}
+
+:root[data-theme='glass'] .tabs button.on {
+  background: #0a84ff;
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 4px 10px rgba(10, 132, 255, 0.35);
+}
+
+/* 液态玻璃里其它页面的卡片也透一点玻璃感 */
+:root[data-theme='glass'] .settings-panel,
+:root[data-theme='glass'] .settings-backup-panel,
+:root[data-theme='glass'] .settings-sync-panel,
+:root[data-theme='glass'] .settings-menu-item,
+:root[data-theme='glass'] .card {
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+
+/* ============================================================
+   设置 → 外观风格：风格列表与缩略预览
+   ============================================================ */
+
+.theme-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.theme-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 11px 9px 9px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--sh-soft);
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.theme-card:hover {
+  border-color: var(--green);
+}
+
+.theme-card:focus-visible {
+  outline: none;
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px var(--green-wash);
+}
+
+.theme-card.is-active {
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px var(--green-wash);
+}
+
+.theme-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.theme-meta strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.theme-meta strong em {
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink-3);
+}
+
+.theme-meta > span {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+
+.theme-check {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.theme-card.is-active .theme-check {
+  border-color: var(--green);
+  background: var(--green);
+}
+
+/* 缩略预览：每个主题一张迷你首页 */
+
+.theme-thumb {
+  flex: 0 0 auto;
+  display: block;
+  position: relative;
+  width: 92px;
+  height: 66px;
+  padding: 8px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.theme-thumb .tp-win {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  height: 100%;
+  padding: 4px;
+  box-sizing: border-box;
+  border-radius: 5px;
+}
+
+.theme-thumb .tp-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.theme-thumb .tp-row i {
+  display: block;
+  width: 14px;
+  height: 5px;
+  border-radius: 2px;
+  background: rgba(20, 30, 50, 0.22);
+}
+
+.theme-thumb .tp-row b {
+  display: block;
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: rgba(20, 30, 50, 0.16);
+}
+
+.theme-thumb .tp-task {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.theme-thumb .tp-task i {
+  display: block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border: 1px solid rgba(20, 30, 50, 0.3);
+  border-radius: 50%;
+}
+
+.theme-thumb .tp-task em {
+  display: block;
+  width: 62%;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(20, 30, 50, 0.2);
+}
+
+.theme-thumb .tp-task--short em {
+  width: 40%;
+}
+
+.theme-thumb .tp-strip {
+  flex: 1;
+  min-height: 9px;
+  border-radius: 4px;
+}
+
+.theme-thumb .tp-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+
+.theme-thumb .tp-tabs i {
+  display: block;
+  width: 12px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(20, 30, 50, 0.14);
+}
+
+/* mint */
+.theme-thumb.tp-mint {
+  background: linear-gradient(160deg, #dff3ec, #f7fbfa);
+}
+
+.tp-mint .tp-win {
+  background: #fff;
+}
+
+.tp-mint .tp-task i {
+  border-color: #52b788;
+}
+
+.tp-mint .tp-strip {
+  background: linear-gradient(120deg, rgba(90, 169, 214, 0.24), #fff);
+}
+
+.tp-mint .tp-tabs i:first-child {
+  background: #52b788;
+}
+
+/* native */
+.theme-thumb.tp-native {
+  background: #e9edf1;
+}
+
+.tp-native .tp-win {
+  background: #fff;
+  border: 1px solid rgba(24, 34, 48, 0.07);
+}
+
+.tp-native .tp-task i {
+  border-color: #4f91fb;
+}
+
+.tp-native .tp-task:last-of-type i {
+  background: #4f91fb;
+}
+
+.tp-native .tp-strip {
+  border-top: 1px solid #e6eaee;
+  border-radius: 0;
+}
+
+.tp-native .tp-tabs i:first-child {
+  background: #4f91fb;
+}
+
+/* journal */
+.theme-thumb.tp-journal {
+  background:
+    radial-gradient(rgba(170, 130, 80, 0.22) 1px, transparent 1px) 0 0 / 6px 6px,
+    #f4ebda;
+}
+
+.tp-journal .tp-win {
+  gap: 2px;
+  padding: 3px;
+  background: #fffaf0;
+  border: 1px solid #eedfc7;
+}
+
+.tp-journal .tp-row i {
+  background: #c99a72;
+}
+
+.tp-journal .tp-task {
+  padding: 1px 0 0;
+  border-top: 1px dashed #e8d8be;
+}
+
+.tp-journal .tp-task i {
+  border-color: #b9a58a;
+  border-radius: 2px;
+}
+
+.tp-journal .tp-task:last-of-type i {
+  border-color: #d98f6a;
+  background: #d98f6a;
+}
+
+.tp-journal .tp-strip {
+  background: #fdf1dc;
+  border: 1px solid #f0dcb8;
+}
+
+.tp-journal .tp-tabs i:first-child {
+  background: #fffaf0;
+  box-shadow: inset 0 0 0 1px #e6d6bb;
+}
+
+/* candy */
+.theme-thumb.tp-candy {
+  background:
+    radial-gradient(100% 80% at 0% 0%, #d6f6ec 0%, transparent 60%),
+    radial-gradient(100% 80% at 100% 0%, #dcebff 0%, transparent 60%),
+    radial-gradient(100% 70% at 50% 100%, #fff0dd 0%, transparent 62%),
+    #fbfdfb;
+}
+
+.tp-candy .tp-win {
+  background: #fff;
+  border-radius: 7px;
+}
+
+.tp-candy .tp-row i {
+  width: 16px;
+  height: 6px;
+  border-radius: 999px;
+  background: #dffaf0;
+}
+
+.tp-candy .tp-task {
+  padding: 2px 3px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, #dcfaf0, #cdf5e6);
+}
+
+.tp-candy .tp-task + .tp-task {
+  background: linear-gradient(135deg, #ffe2ec, #ffd3e1);
+}
+
+.tp-candy .tp-task i {
+  border-color: rgba(28, 33, 64, 0.14);
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.tp-candy .tp-task:last-of-type i {
+  border-color: #1fcfa1;
+  background: #1fcfa1;
+}
+
+.tp-candy .tp-strip {
+  background: linear-gradient(135deg, #cff5e8, #d5e8ff 58%, #ffe9d2);
+}
+
+.tp-candy .tp-tabs {
+  padding: 2px;
+  border-radius: 999px;
+  background: #1f2a46;
+}
+
+.tp-candy .tp-tabs i {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.tp-candy .tp-tabs i:first-child {
+  background: linear-gradient(135deg, #24d6a6, #3bb8ff);
+}
+
+/* glass */
+.theme-thumb.tp-glass {
+  background:
+    radial-gradient(120% 110% at 0% 0%, #ff8a3d 0%, rgba(255, 138, 61, 0) 70%),
+    radial-gradient(120% 110% at 100% 0%, #ff5c93 0%, rgba(255, 92, 147, 0) 70%),
+    radial-gradient(120% 110% at 100% 100%, #2b8cff 0%, rgba(43, 140, 255, 0) 72%),
+    radial-gradient(120% 110% at 0% 100%, #1fd18e 0%, rgba(31, 209, 142, 0) 70%),
+    #dfe7f7;
+}
+
+.tp-glass .tp-win {
+  background: rgba(255, 255, 255, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+}
+
+.tp-glass .tp-task i {
+  border-color: rgba(20, 27, 46, 0.28);
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.tp-glass .tp-task:last-of-type i {
+  border-color: transparent;
+  background: linear-gradient(135deg, #4db3ff, #0a84ff);
+}
+
+.tp-glass .tp-strip {
+  background: rgba(255, 255, 255, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+}
+
+.tp-glass .tp-tabs {
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.tp-glass .tp-tabs i:first-child {
+  background: #0a84ff;
+}

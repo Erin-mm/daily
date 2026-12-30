@@ -20,6 +20,8 @@ release
 # Stray build artifacts in project root
 /index-*.js
 /index-*.css
+/main.cjs
+/preload.cjs
 
 # Editor directories and files
 .cursor/rules

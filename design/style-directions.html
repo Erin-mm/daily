@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily · 视觉风格提案</title>
+<style>
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:"PingFang SC","Hiragino Sans GB",system-ui,-apple-system,sans-serif;
+    background:#eef0f3;
+    color:#1e232b;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1200px;margin:0 auto;padding:0 26px}
+
+  /* ---------- 页头 ---------- */
+  .page-head{padding:42px 0 6px}
+  .kicker{
+    display:inline-flex;align-items:center;gap:7px;
+    font-size:10.5px;font-weight:700;letter-spacing:.14em;
+    color:#5b6472;background:#fff;border:1px solid rgba(20,30,50,.08);
+    padding:5px 11px;border-radius:999px;
+  }
+  .kicker i{width:6px;height:6px;border-radius:50%;background:#4f91fb;display:block}
+  .page-head h1{
+    margin:14px 0 0;font-size:33px;line-height:1.2;font-weight:800;letter-spacing:-.02em;
+  }
+  .page-head .lead{
+    margin:10px 0 0;max-width:760px;font-size:14.5px;line-height:1.75;color:#5b6472;
+  }
+  .page-head .lead b{color:#1e232b;font-weight:600}
+
+  .trends{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:10px;margin-top:22px;
+  }
+  .trend{
+    background:#fff;border:1px solid rgba(20,30,50,.06);border-radius:14px;
+    padding:13px 15px 14px;box-shadow:0 2px 8px rgba(20,30,50,.03);
+  }
+  .trend .n{font:700 10px/1 ui-monospace,Menlo,monospace;color:#9aa3b1;letter-spacing:.08em}
+  .trend h3{margin:8px 0 0;font-size:13px;font-weight:700;letter-spacing:-.01em}
+  .trend p{margin:5px 0 0;font-size:12px;line-height:1.65;color:#6b7482}
+  .trend p em{font-style:normal;color:#3a4350;font-weight:600}
+
+  /* ---------- 提案网格 ---------- */
+  .grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(500px,1fr));
+    gap:24px;padding:26px 0 10px;align-items:start;
+  }
+  @media (max-width:1080px){.grid{grid-template-columns:1fr}}
+
+  .board{
+    background:#fff;border:1px solid rgba(20,30,50,.06);border-radius:24px;
+    padding:16px 16px 20px;box-shadow:0 12px 34px rgba(20,30,50,.07);
+    display:flex;flex-direction:column;
+  }
+  .board-head{display:flex;align-items:center;gap:11px;padding:2px 4px 0}
+  .badge{
+    width:30px;height:30px;border-radius:50%;flex:none;
+    display:grid;place-items:center;color:#fff;
+    font:800 13px/1 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;
+  }
+  .board-head h2{margin:0;font-size:16.5px;font-weight:800;letter-spacing:-.01em}
+  .board-head .en{margin-left:6px;font-size:11px;font-weight:600;color:#9aa3b1;letter-spacing:.04em}
+  .board-head .verdict{
+    margin-left:auto;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;
+    background:#f2f4f7;color:#5b6472;white-space:nowrap;
+  }
+  .tagline{margin:9px 4px 0;font-size:13px;line-height:1.65;color:#5b6472}
+  .tagline b{color:#1e232b;font-weight:600}
+
+  /* ---------- 舞台与通用 mock ---------- */
+  .stage{margin-top:14px;border-radius:18px;padding:20px;overflow:hidden}
+  .m,.m *{box-sizing:border-box}
+  .m .win{position:relative;overflow:hidden;padding-bottom:58px;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+  .board:hover .m .win{transform:translateY(-3px)}
+  .m .bar{display:flex;align-items:flex-start;gap:10px}
+  .m .lights{display:flex;gap:6px;padding-top:5px;margin-right:2px;flex:none}
+  .m .lights i{width:9px;height:9px;border-radius:50%;display:block}
+  .m .titles{display:flex;flex-direction:column;min-width:0}
+  .m .eyebrow{margin:0;font-size:10px;font-weight:600;line-height:1.4}
+  .m h3{margin:2px 0 0;line-height:1.1}
+  .m .tools{margin-left:auto;display:flex;align-items:center;flex:none}
+  .m .ic{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;width:14px;height:14px;stroke-width:1.8}
+  .m .sun{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+  .m .check .ic{color:inherit}
+  .m .tabs span{white-space:nowrap}
+
+  /* ============ A 静雅原生 ============ */
+  .stage.a{background:#e6eaee}
+  .a .win{background:#fff;border-radius:14px;border:1px solid rgba(20,30,50,.06);
+    box-shadow:0 1px 2px rgba(20,30,50,.05),0 16px 34px rgba(20,30,50,.09);color:#303336;
+    font-family:-apple-system,"SF Pro Text","PingFang SC",system-ui,sans-serif}
+  .a .bar{padding:15px 18px 0}
+  .a .lights i:nth-child(1){background:#ff5f57}
+  .a .lights i:nth-child(2){background:#febc2e}
+  .a .lights i:nth-child(3){background:#28c840}
+  .a .eyebrow{color:#8e9196;letter-spacing:.09em}
+  .a h3{font-size:26px;font-weight:700;letter-spacing:-.03em;color:#1f2429}
+  .a .tools{color:#8e9196;gap:12px;padding-top:2px}
+  .a .sun{display:none}
+  .a .tasks{margin:8px 10px 0}
+  .a .tasks-head{display:flex;align-items:baseline;justify-content:space-between;padding:8px 8px 6px}
+  .a .tasks-head h4{margin:0;font-size:13px;font-weight:600;color:#55606e}
+  .a .count{font-size:12px;font-weight:600;color:#4f91fb;font-variant-numeric:tabular-nums}
+  .a .list{list-style:none;margin:0;padding:0}
+  .a .list li{display:flex;align-items:center;gap:10px;padding:10px 8px;border-top:1px solid #e9edf1;font-size:14px}
+  .a .check{width:17px;height:17px;flex:none;border-radius:50%;border:1.5px solid #c6ccd4;display:grid;place-items:center;color:transparent}
+  .a .check .ic{width:10px;height:10px;stroke-width:2.6}
+  .a .done .check{background:#4f91fb;border-color:#4f91fb;color:#fff}
+  .a .txt{color:#303336}
+  .a .done .txt{color:#9aa3ad;text-decoration:line-through;text-decoration-color:#c6ccd4}
+  .a .tag{font-size:10px;color:#63666b;border:1px solid #dfe3e8;border-radius:999px;padding:1px 6px;margin-left:2px}
+  .a .done .tag{color:#9aa3ad;border-color:#e9edf1}
+  .a .meta{margin-left:auto;font-size:11px;color:#8e9196;font-variant-numeric:tabular-nums}
+  .a .add{margin:6px 8px 0;display:inline-flex;align-items:center;gap:5px;border:0;background:none;padding:7px 0;font-size:13px;font-weight:500;color:#2b64c1;cursor:pointer;font-family:inherit}
+  .a .add .ic{width:12px;height:12px}
+  .a .strip{margin:8px 18px 0;padding:12px 0 0;border-top:1px solid #e9edf1}
+  .a .strip-row{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#303336}
+  .a .live{width:7px;height:7px;border-radius:50%;background:#4f91fb;box-shadow:0 0 0 3px rgba(79,145,251,.16)}
+  .a .state{font-weight:600;color:#1f2429}
+  .a .cd{color:#55606e}
+  .a .cd b{font-weight:600;color:#1f2429;font-variant-numeric:tabular-nums}
+  .a .detail{margin-left:auto;font-size:11.5px;color:#8e9196}
+  .a .strip-metrics{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;font-size:11.5px;color:#8e9196}
+  .a .strip-metrics b{font-weight:600;color:#303336;font-variant-numeric:tabular-nums}
+  .a .strip-metrics .money{color:#4f91fb;font-weight:700}
+  .a .diary{margin:14px 18px 0;padding:12px 0 0;border-top:1px solid #e9edf1;display:flex;align-items:center;gap:8px;font-size:13px;color:#303336}
+  .a .diary .ic{width:13px;height:13px;color:#4f91fb}
+  .a .diary-hint{margin-left:auto;font-size:12px;color:#9aa3ad}
+  .a .tabs{position:absolute;left:50%;bottom:13px;transform:translateX(-50%);display:flex;gap:2px;padding:3px;border-radius:999px;background:#f2f5f7;border:1px solid #e2e6eb;font-size:11.5px;color:#55606e}
+  .a .tabs span{padding:4px 14px;border-radius:999px}
+  .a .tabs .on{background:#fff;color:#1f2429;font-weight:600;box-shadow:0 1px 2px rgba(20,30,50,.1)}
+
+  /* ============ B 奶油手账 ============ */
+  .stage.b{background:radial-gradient(rgba(170,130,80,.15) 1px,transparent 1px) 0 0/11px 11px,#f4ebda}
+  .b .win{background:#fffdf7;border-radius:20px;border:1px solid #e8dac3;
+    box-shadow:0 18px 36px rgba(120,84,40,.13);color:#35291f}
+  .b .bar{padding:17px 20px 0}
+  .b .lights i{background:#e3d4bd}
+  .b .eyebrow{color:#b96a48;letter-spacing:.16em}
+  .b h3{font-family:"Songti SC","Noto Serif SC",serif;font-size:29px;font-weight:700;color:#2f2318}
+  .b .tools{color:#9c8168;gap:7px;padding-top:1px}
+  .b .tools .ic{width:25px;height:25px;padding:6px;border-radius:50%;border:1px solid #e6d8c2;background:#fbf6ec;stroke-width:1.5}
+  .b .tasks{margin:10px 20px 0;background:#fffaf0;border:1px solid #eedfc7;border-radius:16px;padding:4px 14px 12px}
+  .b .tasks-head{display:flex;align-items:center;justify-content:space-between;padding:10px 2px 4px}
+  .b .tasks-head h4{margin:0;font-family:"Songti SC","Noto Serif SC",serif;font-size:17px;font-weight:700;color:#3a2b1e;display:flex;align-items:center;gap:6px}
+  .b .sun{width:15px;height:15px;color:#d9a05b;stroke-width:1.7}
+  .b .count{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;
+    border:1.5px solid #dd9772;color:#b3572f;font-size:10.5px;font-weight:700;transform:rotate(-8deg);
+    background:#fff7ea;box-shadow:inset 0 0 0 2px #fff7ea,inset 0 0 0 3px rgba(221,151,114,.35)}
+  .b .list{list-style:none;margin:0;padding:0}
+  .b .list li{display:flex;align-items:center;gap:10px;padding:11px 2px;border-top:1px dashed #e8d8be;font-size:14px}
+  .b .check{width:18px;height:18px;flex:none;border-radius:6px;border:1.5px solid #b9a58a;background:#fff;display:grid;place-items:center;color:transparent}
+  .b .check .ic{width:11px;height:11px;stroke-width:2.6}
+  .b .done .check{background:#d98f6a;border-color:#d98f6a;color:#fff;transform:rotate(-4deg)}
+  .b .done .txt{color:#a8947b;text-decoration:line-through;text-decoration-color:#c9b79e}
+  .b .tag{font-size:10px;font-weight:600;color:#5f7a54;background:#e9f0e2;border-radius:4px;padding:2px 6px;transform:rotate(-2deg)}
+  .b .meta{margin-left:auto;font-size:11.5px;color:#a08b72;font-style:italic}
+  .b .add{margin:4px 0 0;display:inline-flex;align-items:center;gap:5px;border:0;background:none;padding:6px 0;font-size:13px;font-weight:600;color:#b3572f;border-bottom:1px dashed #dba98d;cursor:pointer;font-family:inherit}
+  .b .add .ic{width:12px;height:12px}
+  .b .strip{position:relative;margin:16px 20px 0;background:#fdf1dc;border:1px solid #f0dcb8;border-radius:14px;padding:13px 14px 12px}
+  .b .strip::before{content:"";position:absolute;top:-7px;left:26px;width:48px;height:14px;background:rgba(214,178,120,.62);transform:rotate(-3deg);border-radius:2px;z-index:1}
+  .b .strip-row{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#4a3a2a}
+  .b .live{width:7px;height:7px;border-radius:50%;background:#d98f6a}
+  .b .state{font-weight:700;color:#3a2b1e}
+  .b .cd{color:#7a6450}
+  .b .cd b{font-family:"Songti SC",serif;font-size:19px;font-weight:700;color:#b3572f;margin-left:2px}
+  .b .detail{margin-left:auto;font-size:11.5px;color:#a08b72}
+  .b .strip-metrics{display:flex;flex-wrap:wrap;gap:14px;margin-top:7px;font-size:11.5px;color:#8a745c}
+  .b .strip-metrics b{font-weight:700;color:#4a3a2a}
+  .b .strip-metrics .money{color:#b3572f}
+  .b .diary{margin:12px 20px 0;background:#fdeee6;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:8px;font-size:13px;color:#7c4a36;font-weight:600}
+  .b .diary .ic{width:13px;height:13px;color:#d98f6a}
+  .b .diary-hint{margin-left:auto;font-family:"Songti SC",serif;font-style:italic;font-weight:400;font-size:12px;color:#b08a76}
+  .b .tabs{position:absolute;left:50%;bottom:13px;transform:translateX(-50%);display:flex;gap:2px;padding:3px;font-size:11.5px;color:#9c8870}
+  .b .tabs span{padding:4px 14px;border-radius:999px;border:1px solid transparent}
+  .b .tabs .on{background:#fffaf0;border-color:#e6d6bb;color:#3a2b1e;font-weight:600}
+
+  /* ============ C 糖果果冻 ============ */
+  .stage.c{background:
+    radial-gradient(120% 90% at 0% 0%,#e9e4ff 0%,transparent 55%),
+    radial-gradient(110% 90% at 100% 0%,#ffe1ee 0%,transparent 55%),
+    radial-gradient(110% 80% at 50% 100%,#d9f7ed 0%,transparent 60%),#f6f5ff}
+  .c .win{background:#fff;border-radius:26px;border:1px solid rgba(90,80,180,.08);
+    box-shadow:0 20px 40px rgba(99,91,255,.15);color:#1c2140;
+    font-family:ui-rounded,"SF Pro Rounded","PingFang SC",sans-serif}
+  .c .bar{padding:17px 18px 0}
+  .c .lights i{background:#e4e2f2}
+  .c .eyebrow{display:inline-block;align-self:flex-start;background:#efeaff;color:#6b5ce7;padding:3px 9px;border-radius:999px;letter-spacing:.02em;font-weight:700}
+  .c h3{font-size:27px;font-weight:800;color:#1c2140;letter-spacing:-.01em;margin-top:5px}
+  .c .tools{gap:7px}
+  .c .tools .ic{width:27px;height:27px;padding:6.5px;border-radius:50%;stroke-width:1.9}
+  .c .tools .ic:nth-child(1){background:#e9fbf2;color:#1f8f6a}
+  .c .tools .ic:nth-child(2){background:#ffe9ef;color:#e0567f}
+  .c .tools .ic:nth-child(3){background:#efeaff;color:#6b5ce7}
+  .c .tools .ic:nth-child(4){background:#fff4d6;color:#c98a1e}
+  .c .tasks{margin:12px 16px 0}
+  .c .tasks-head{display:flex;align-items:center;justify-content:space-between;padding:0 3px 2px}
+  .c .tasks-head h4{margin:0;font-size:15px;font-weight:800;color:#1c2140;display:flex;align-items:center;gap:6px}
+  .c .sun{width:16px;height:16px;color:#ffb040;stroke-width:2}
+  .c .count{background:linear-gradient(135deg,#ffb86b,#ff7aa2);color:#fff;font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;letter-spacing:.02em}
+  .c .list{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:7px}
+  .c .list li{display:flex;align-items:center;gap:9px;padding:11px 12px;border-radius:16px;font-size:14px;font-weight:600;color:#1c2140}
+  .c .list li:nth-child(1){background:#e9fbf2}
+  .c .list li:nth-child(2){background:#fff6da}
+  .c .list li:nth-child(3){background:#f1ecff}
+  .c .check{width:19px;height:19px;flex:none;border-radius:50%;background:rgba(255,255,255,.85);border:2px solid rgba(28,33,64,.14);display:grid;place-items:center;color:transparent}
+  .c .check .ic{width:10px;height:10px;stroke-width:3}
+  .c .done .check{background:#34d399;border-color:#34d399;color:#fff;box-shadow:0 3px 7px rgba(52,211,153,.4)}
+  .c .done .txt{color:#5d7a70}
+  .c .tag{font-size:10px;font-weight:700;color:#6b5ce7;background:rgba(255,255,255,.8);border-radius:999px;padding:2px 7px}
+  .c .meta{margin-left:auto;font-size:11px;font-weight:600;color:rgba(28,33,64,.42)}
+  .c .add{margin:9px 0 0;width:100%;border:0;border-radius:15px;padding:11px;background:linear-gradient(135deg,#7b6cff,#ff7aa2);color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:0 8px 18px rgba(255,122,162,.32);cursor:pointer;font-family:inherit}
+  .c .add .ic{width:13px;height:13px;stroke-width:2.4}
+  .c .strip{margin:12px 16px 0;border-radius:18px;padding:11px 12px;background:linear-gradient(135deg,#f3f0ff,#ffeef5);border:1px solid rgba(123,108,255,.1)}
+  .c .strip-row{display:flex;align-items:center;gap:7px;font-size:12.5px;color:#4a4f6b}
+  .c .live{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 0 3px rgba(52,211,153,.2)}
+  .c .state{font-weight:800;color:#1c2140;background:#fff;border-radius:999px;padding:2px 8px;font-size:11px}
+  .c .cd{color:#5d5a80;font-weight:600}
+  .c .cd b{font-size:19px;font-weight:800;color:#5b4be0;margin-left:1px}
+  .c .detail{margin-left:auto;font-size:11px;font-weight:700;color:#6b5ce7;background:rgba(255,255,255,.8);padding:3px 8px;border-radius:999px}
+  .c .strip-metrics{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:11px;color:#5d5a80;font-weight:600}
+  .c .strip-metrics span{background:rgba(255,255,255,.78);border-radius:999px;padding:4px 9px}
+  .c .strip-metrics b{font-weight:800;color:#1c2140}
+  .c .strip-metrics .money{color:#e0567f}
+  .c .diary{margin:10px 16px 0;background:#fff0f4;border-radius:16px;padding:11px 13px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#8a3a55}
+  .c .diary .ic{width:13px;height:13px;color:#ff6b92}
+  .c .diary-hint{margin-left:auto;font-weight:500;font-size:11.5px;color:#c98aa0}
+  .c .tabs{position:absolute;left:50%;bottom:13px;transform:translateX(-50%);display:flex;gap:2px;padding:3px;border-radius:999px;background:#1b2040;font-size:11.5px;color:#aab0d0;box-shadow:0 8px 18px rgba(27,32,64,.28)}
+  .c .tabs span{padding:4px 15px;border-radius:999px}
+  .c .tabs .on{background:linear-gradient(135deg,#7b6cff,#ff7aa2);color:#fff;font-weight:800}
+
+  /* ============ D 液态玻璃 ============ */
+  .stage.d{background:
+    radial-gradient(130% 110% at 0% 0%,#ff8a3d 0%,rgba(255,138,61,0) 72%),
+    radial-gradient(130% 110% at 100% 0%,#ff5c93 0%,rgba(255,92,147,0) 72%),
+    radial-gradient(130% 115% at 100% 100%,#2b8cff 0%,rgba(43,140,255,0) 74%),
+    radial-gradient(130% 115% at 0% 100%,#1fd18e 0%,rgba(31,209,142,0) 72%),#dfe7f7}
+  .d .win{background:linear-gradient(180deg,rgba(255,255,255,.54),rgba(255,255,255,.36));-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);
+    border-radius:26px;border:1px solid rgba(255,255,255,.68);
+    box-shadow:0 30px 60px rgba(50,70,130,.24),inset 0 1px 0 rgba(255,255,255,.85);color:#141b2e}
+  .d .bar{padding:16px 18px 0}
+  .d .lights i{background:rgba(255,255,255,.8);box-shadow:inset 0 0 0 1px rgba(20,27,46,.08)}
+  .d .eyebrow{color:rgba(20,27,46,.58);letter-spacing:.08em}
+  .d h3{font-size:27px;font-weight:700;letter-spacing:-.025em;color:#10172a}
+  .d .tools{gap:7px}
+  .d .tools .ic{width:28px;height:28px;padding:6.5px;border-radius:50%;background:rgba(255,255,255,.42);border:1px solid rgba(255,255,255,.72);box-shadow:0 3px 8px rgba(50,70,130,.12);stroke-width:1.7;color:rgba(16,23,42,.72)}
+  .d .tasks{margin:10px 14px 0;background:rgba(255,255,255,.33);border:1px solid rgba(255,255,255,.66);border-radius:22px;padding:12px 13px;box-shadow:0 10px 26px rgba(50,70,130,.1),inset 0 1px 0 rgba(255,255,255,.75)}
+  .d .tasks-head{display:flex;align-items:center;justify-content:space-between;padding:0 3px 2px}
+  .d .tasks-head h4{margin:0;font-size:15px;font-weight:600;color:#10172a;display:flex;align-items:center;gap:6px}
+  .d .sun{width:15px;height:15px;color:#ff9f43;stroke-width:1.9}
+  .d .count{font-size:11.5px;font-weight:700;color:#0a6fd6;background:rgba(10,132,255,.13);padding:3px 9px;border-radius:999px}
+  .d .list{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+  .d .list li{display:flex;align-items:center;gap:9px;padding:10px 11px;border-radius:14px;background:rgba(255,255,255,.36);border:1px solid rgba(255,255,255,.6);font-size:14px;color:#141b2e}
+  .d .check{width:19px;height:19px;flex:none;border-radius:50%;border:1.5px solid rgba(20,27,46,.24);background:rgba(255,255,255,.5);display:grid;place-items:center;color:transparent}
+  .d .check .ic{width:10px;height:10px;stroke-width:2.8}
+  .d .done .check{background:linear-gradient(135deg,#4db3ff,#0a84ff);border-color:transparent;color:#fff;box-shadow:0 3px 8px rgba(10,132,255,.36)}
+  .d .done .txt{color:rgba(20,27,46,.5)}
+  .d .tag{font-size:10px;font-weight:600;color:#0a6fd6;background:rgba(10,132,255,.11);border-radius:999px;padding:2px 7px}
+  .d .meta{margin-left:auto;font-size:11px;color:rgba(20,27,46,.5)}
+  .d .add{margin:8px 0 0;width:100%;border:1px dashed rgba(20,27,46,.2);border-radius:13px;padding:9px;background:rgba(255,255,255,.34);color:#0a6fd6;font-weight:600;font-size:13px;display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;font-family:inherit}
+  .d .add .ic{width:12px;height:12px}
+  .d .strip{margin:10px 14px 0;background:rgba(255,255,255,.32);border:1px solid rgba(255,255,255,.62);border-radius:20px;padding:11px 13px;box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+  .d .strip-row{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#141b2e}
+  .d .live{width:7px;height:7px;border-radius:50%;background:#0a84ff;box-shadow:0 0 0 3px rgba(10,132,255,.16)}
+  .d .state{font-weight:700}
+  .d .cd{color:rgba(20,27,46,.68)}
+  .d .cd b{font-size:19px;font-weight:700;color:#0a6fd6;margin-left:1px;font-variant-numeric:tabular-nums}
+  .d .detail{margin-left:auto;font-size:11.5px;font-weight:600;color:#0a6fd6}
+  .d .strip-metrics{display:flex;flex-wrap:wrap;gap:14px;margin-top:7px;font-size:11.5px;color:rgba(20,27,46,.58)}
+  .d .strip-metrics b{font-weight:700;color:#141b2e;font-variant-numeric:tabular-nums}
+  .d .strip-metrics .money{color:#0a6fd6}
+  .d .diary{margin:10px 14px 0;background:rgba(255,255,255,.3);border:1px solid rgba(255,255,255,.6);border-radius:18px;padding:11px 13px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#141b2e}
+  .d .diary .ic{width:13px;height:13px;color:#ff5c8a}
+  .d .diary-hint{margin-left:auto;font-weight:400;font-size:11.5px;color:rgba(20,27,46,.48)}
+  .d .tabs{position:absolute;left:50%;bottom:13px;transform:translateX(-50%);display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.75);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 6px 16px rgba(50,70,130,.14);font-size:11.5px;color:rgba(20,27,46,.62)}
+  .d .tabs span{padding:4px 14px;border-radius:999px}
+  .d .tabs .on{background:#0a84ff;color:#fff;font-weight:700;box-shadow:0 4px 10px rgba(10,132,255,.35)}
+
+  /* ---------- 说明区 ---------- */
+  .meta{padding:16px 4px 0}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chips span{font-size:11px;padding:3px 9px;border-radius:999px;background:#f2f4f6;color:#5b6472;white-space:nowrap}
+  .swatches{display:flex;flex-wrap:wrap;gap:7px 14px;margin-top:12px}
+  .sw{display:inline-flex;align-items:center;gap:6px;font:500 10.5px/1 ui-monospace,"SF Mono",Menlo,monospace;color:#6b7482}
+  .sw i{width:15px;height:15px;border-radius:50%;display:block;box-shadow:inset 0 0 0 1px rgba(20,30,50,.1)}
+  .notes{list-style:none;margin:13px 0 0;padding:0;display:flex;flex-direction:column;gap:7px}
+  .notes li{font-size:12.5px;line-height:1.65;color:#5b6472;padding-left:22px;position:relative}
+  .notes li b{color:#1e232b;font-weight:700}
+  .notes li.pro::before{content:"+";position:absolute;left:6px;top:0;font-weight:800;color:#3da975}
+  .notes li.con::before{content:"−";position:absolute;left:6px;top:0;font-weight:800;color:#b0796a}
+
+  /* ---------- 选型表 ---------- */
+  .pick{
+    background:#fff;border:1px solid rgba(20,30,50,.06);border-radius:22px;
+    padding:22px 24px 20px;margin:14px 0 0;box-shadow:0 10px 28px rgba(20,30,50,.05);
+  }
+  .pick h2{margin:0;font-size:17px;font-weight:800;letter-spacing:-.01em}
+  .pick p.sub{margin:6px 0 0;font-size:12.5px;color:#6b7482}
+  table{width:100%;border-collapse:collapse;margin-top:16px;font-size:13px}
+  th{font-size:11px;font-weight:700;letter-spacing:.06em;color:#8b93a1;text-align:left;padding:0 10px 9px 0;border-bottom:1px solid #eceff3;white-space:nowrap}
+  td{padding:11px 10px 11px 0;border-bottom:1px solid #f1f3f6;vertical-align:middle;color:#455060}
+  tr:last-child td{border-bottom:0}
+  td.name{font-weight:700;color:#1e232b;white-space:nowrap}
+  td.name i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}
+  .dots{letter-spacing:2px;font-size:11px;color:#4f91fb;white-space:nowrap}
+  .dots span{color:#dde2e9}
+  .pick .rec{
+    margin-top:16px;padding:12px 14px;border-radius:14px;background:#f4f7fd;
+    font-size:12.5px;line-height:1.7;color:#3c4a5e;
+  }
+  .pick .rec b{color:#1e232b}
+
+  .foot{padding:18px 4px 60px;font-size:12.5px;color:#7a8391;line-height:1.7}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.8v3.4M15.5 3.8v3.4"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.4 4.9 13.3a4.6 4.6 0 0 1 6.5-6.5l.6.6.6-.6a4.6 4.6 0 0 1 6.5 6.5Z"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M19 12a7 7 0 0 1-12 4.9M5 12a7 7 0 0 1 12-4.9"/><path d="M17 3.5v3.8h-3.8M7 20.5v-3.8h3.8"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2.2M12 18.3v2.2M4.9 7.8l1.9 1.1M17.2 15.1l1.9 1.1M4.9 16.2l1.9-1.1M17.2 8.9l1.9-1.1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5.5 12.5 4.2 4.2 8.8-9.2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.4 5.4l1.8 1.8M16.8 16.8l1.8 1.8M5.4 18.6l1.8-1.8M16.8 7.2l1.8-1.8"/></symbol>
+</svg>
+
+<div class="wrap">
+
+  <header class="page-head">
+    <span class="kicker"><i></i>STYLE EXPLORATION · 4 DIRECTIONS</span>
+    <h1>Daily 可以做成的四种样子</h1>
+    <p class="lead">
+      下面四套都用<strong>同一个「今天」页</strong>来画：同样的任务、同一组工时数字、同一个底部导航，只换视觉语言。
+      挑选时不看功能，只看<strong>气质、色彩、材质、趣味</strong>哪一套更像你每天愿意打开的东西。
+    </p>
+
+    <div class="trends">
+      <div class="trend">
+        <div class="n">01 / MATERIAL</div>
+        <h3>材质回到「薄玻璃」</h3>
+        <p><em>macOS 26 Tahoe</em> 把 Liquid Glass 定成新基线，但 Raycast、Things 都只把玻璃用在<em>浮层和控件</em>，内容区保持不透明——可读性优先。</p>
+      </div>
+      <div class="trend">
+        <div class="n">02 / TYPE</div>
+        <h3>层次靠排版，不靠装饰</h3>
+        <p><em>Notion Calendar</em> 用 64px 标题对 12px 标签、9% 透明度的细线做层级；<em>Linear</em> 把对齐和字距抠到像素，几乎不用颜色。</p>
+      </div>
+      <div class="trend">
+        <div class="n">03 / COLOR</div>
+        <h3>颜色要么极省，要么讲纪律</h3>
+        <p><em>Things 3</em>（2026 年度 Mac App）只留一支钴蓝；<em>Amie</em> 用 15 组色阶做导航。怕的不是彩色，是颜色没有含义。</p>
+      </div>
+      <div class="trend">
+        <div class="n">04 / DELIGHT</div>
+        <h3>趣味来自反馈，不是涂色</h3>
+        <p>打勾的弹跳、圆角的手感、一句收工文案，比整页高饱和更耐看。这也是这次四套都保留「小趣味」的原因。</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="grid">
+
+    <!-- ================= A ================= -->
+    <article class="board" id="a">
+      <div class="board-head">
+        <span class="badge" style="background:#4f91fb">A</span>
+        <h2>静雅原生<span class="en">COMPOSURE</span></h2>
+        <span class="verdict">最耐看 · 最像 Mac</span>
+      </div>
+      <p class="tagline"><b>把颜色收起来，让排版和留白说话。</b>冷灰画布、发丝分隔线，唯一一抹钴蓝只用来标「当前」和「完成」。</p>
+
+      <div class="stage a">
+        <div class="m a">
+          <div class="win">
+            <div class="bar">
+              <div class="lights"><i></i><i></i><i></i></div>
+              <div class="titles">
+                <p class="eyebrow">DAILY V0.3.15 · 周三 12/30</p>
+                <h3>今天</h3>
+              </div>
+              <div class="tools">
+                <svg class="ic"><use href="#i-cal"/></svg>
+                <svg class="ic"><use href="#i-heart"/></svg>
+                <svg class="ic"><use href="#i-sync"/></svg>
+                <svg class="ic"><use href="#i-gear"/></svg>
+              </div>
+            </div>
+            <section class="tasks">
+              <div class="tasks-head">
+                <h4>今天要做<svg class="sun"><use href="#i-sun"/></svg></h4>
+                <span class="count">2 / 3</span>
+              </div>
+              <ul class="list">
+                <li class="done"><span class="check"><svg class="ic"><use href="#i-check"/></svg></span><span class="txt">吃药</span><span class="tag">重复</span><span class="meta">1 分钟</span></li>
+                <li><span class="check"><svg class="ic"><use href="#i-check"/></svg></span><span class="txt">表情包</span><span class="meta">未完成</span></li>
+                <li class="done"><span class="check"><svg class="ic"><use href="#i-check"/></svg></span><span class="txt">写周报</span><span class="meta">30 分钟</span></li>
+              </ul>
+              <button class="add"><svg class="ic"><use href="#i-plus"/></svg>加一件事</button>
+            </section>
+            <section class="strip">
+              <div class="strip-row">
+                <span class="live"></span><span class="state">工作中</span>
+                <span class="cd">距下班 <b>1:53</b></span>
+                <span class="detail">工时详情 ›</span>
+              </div>
+              <div class="strip-metrics">
+                <span>已上班 <b>6 小时 12 分钟</b></span>
+                <span>今日已赚 <b class="money">¥412</b></span>
+                <span>摸鱼 <b>8 分钟</b></span>
+              </div>
+            </section>
+            <div class="diary">
+              <svg class="ic"><use href="#i-heart"/></svg>
+              <span>今天的日记</span><span class="diary-hint">写两句…</span>
+            </div>
+            <div class="tabs"><span class="on">今天</span><span>账本</span><span>周报</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="meta">
+        <div class="chips">
+          <span>参考 · Things 3</span><span>Notion Calendar</span><span>Linear 的对齐纪律</span><span>macOS 原生控件</span>
+        </div>
+        <div class="swatches">
+          <span class="sw"><i style="background:#e6eaee"></i>#E6EAEE</span>
+          <span class="sw"><i style="background:#ffffff"></i>#FFFFFF</span>
+          <span class="sw"><i style="background:#303336"></i>#303336</span>
+          <span class="sw"><i style="background:#4f91fb"></i>#4F91FB</span>
+          <span class="sw"><i style="background:#dfe3e8"></i>#DFE3E8</span>
+        </div>
+        <ul class="notes">
+          <li class="pro"><b>趣味放在动效里</b>：打勾轻微回弹、全部完成时标题换成一句「今天收工，去走走」，进度只用一条极细的线。</li>
+          <li class="pro"><b>数字最清爽</b>：等宽数字对齐后，「6 小时 12 分钟 / ¥412 / 8 分钟」一眼扫完，像系统自带的仪表。</li>
+          <li class="con"><b>代价</b>：第一眼偏安静，多巴胺最少；如果你想要「打开就开心」，要靠小动画和文案补足。</li>
+        </ul>
+      </div>
+    </article>
+
+    <!-- ================= B ================= -->
+    <article class="board" id="b">
+      <div class="board-head">
+        <span class="badge" style="background:#d98f6a">B</span>
+        <h2>奶油手账<span class="en">PAPER JOURNAL</span></h2>
+        <span class="verdict">最有温度 · 最有记忆点</span>
+      </div>
+      <p class="tagline"><b>把 Daily 做成一本摊开的纸质手账。</b>宋体标题、虚线勾选、胶带贴着的便签、歪 8° 的印章进度。</p>
+
+      <div class="stage b">
+        <div class="m b">
+          <div class="win">
+            <div class="bar">
+              <div class="lights"><i></i><i></i><i></i></div>
+              <div class="titles">
+                <p class="eyebrow">DAILY V0.3.15 · 周三 12/30</p>
+                <h3>今天</h3>
+              </div>
+              <div class="tools">
+                <svg class="ic"><use href="#i-cal"/></svg>
+                <svg class="ic"><use href="#i-heart"/></svg>
+                <svg class="ic"><use href="#i-sync"/></svg>
+                <svg class="ic"><use href="#i-gear"/></svg>
+              </div>
+            </div>
+            <section class="tasks">
+              <div class="tasks-head">
+                <h4><svg class="sun"><use href="#i-sun"/></svg>今天要做</h4>
+                <span class="count">2 / 3</span>
+              </div>
+              <ul class="list">
+                <li class="done"><span class="check"><svg class="ic"><use href="#i-check"/></svg></span><span class="txt">吃药</span><span class="tag">重复</span><span class="meta">1 分钟</span></li>
+                <li><span class="check"><svg class="ic"><use href="#i-check"/></svg></span><span class="txt">表情包</span><span class="meta">未完成</span></li>
+                <li class="done"><span class="check"><svg class="ic"><use href="#i-check"/></svg></span><span class="txt">写周报</span><span class="meta">30 分钟</span></li>
+              </ul>
+              <button class="add"><svg class="ic"><use href="#i-plus"/></svg>记一件事</button>
+            </section>
+            <section class="strip">
+              <div class="strip-row">
+                <span class="live"></span><span class="state">工作中</span>
+                <span class="cd">距下班 <b>1:53</b></span>
+                <span class="detail">工时详情 ›</span>
+              </div>
+              <div class="strip-metrics">
+                <span>已上班 <b>6 小时 12 分钟</b></span>
+                <span>今日已赚 <b class="money">¥412</b></span>
+                <span>摸鱼 <b>8 分钟</b></span>
+              </div>
+            </section>
+            <div class="diary">
+              <svg class="ic"><use href="#i-heart"/></svg>
+              <span>今天的日记</span><span class="diary-hint">今天想记下点什么？</span>
+            </div>
+            <div class="tabs"><span class="on">今天</span><span>账本</span><span>周报</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="meta">
+        <div class="chips">
+          <span>参考 · Bear / Day One</span><span>Notion Calendar 的编辑排版</span><span>日系手账</span>
+        </div>
+        <div class="swatches">
+          <span class="sw"><i style="background:#f4ebda"></i>#F4EBDA</span>
+          <span class="sw"><i style="background:#fffdf7"></i>#FFFDF7</span>
+          <span class="sw"><i style="background:#b3572f"></i>#B3572F</span>
+          <span class="sw"><i style="background:#d98f6a"></i>#D98F6A</span>
+          <span class="sw"><i style="background:#e9f0e2"></i>#E9F0E2</span>
+        </div>
+        <ul class="notes">
+          <li class="pro"><b>和内容天然契合</b>：待办、日记、周报本质上都是「记录」，纸感能把三个模块串成一本本子，而不是三个工具。</li>
+          <li class="pro"><b>趣味是手作感</b>：波浪下划线、胶带便签、印章进度、「重复」小贴纸，不用鲜艳颜色也有性格。</li>
+          <li class="con"><b>代价</b>：宋体在小字号下不如黑体利落；信息密度偏低，间距要抠得更细，否则容易显「旧」。</li>
+        </ul>
+      </div>
+    </article>
+
+    <!-- ================= C ================= -->
+    <article class="board" id="c">
+      <div class="board-head">
+        <span class="badge" style="background:linear-gradient(135deg,#7b6cff,#ff7aa2)">C</span>
+        <h2>糖果果冻<span class="en">DOPAMINE</span></h2>
+        <span class="verdict">最有趣 · 完成有奖励</span>
+      </div>
+      <p class="tagline"><b>白底 + 糖果色小块，每件待办是一块果冻。</b>勾选会弹跳，进度是糖豆，底部导航用深色胶囊压场。</p>
+
+      <div class="stage c">
+        <div class="m c">
+          <div class="win">
+            <div class="bar">
+              <div class="lights"><i></i><i></i><i></i></div>
+              <div class="titles">
+                <p class="eyebrow">DAILY V0.3.15 · 周三 12/30</p>
+                <h3>今天</h3>
+              </div>
+              <div class="tools">
+                <svg class="ic"><use href="#i-cal"/></svg>
+                <svg class="ic"><use href="#i-heart"/></svg>
+                <svg class="ic"><use href="#i-sync"/></svg>
+                <svg class="ic"><use href="#i-gear"/></svg>
+              </div>
+            </div>
+            <section class="tasks">
+              <div class="tasks-head">
+                <h4><svg class="sun"><use href="#i-sun"/></svg>今天要做</h4>
+                <span class="count">2 / 3</span>
+              </div>
+              <ul class="list">
+                <li class="done"><span class="check"><svg class="ic"><use href="#i-check"/></svg></span><span class="txt">吃药</span><span class="tag">重复</span><span class="meta">1 分钟</span></li>
+                <li><span class="check"><svg class="ic"><use href="#i-check"/></svg></span><span class="txt">表情包</span><span class="meta">未完成</span></li>
+                <li class="done"><span class="check"><svg class="ic"><use href="#i-check"/></svg></span><span class="txt">写周报</span><span class="meta">30 分钟</span></li>
+              </ul>
+              <button class="add"><svg class="ic"><use href="#i-plus"/></svg>加一件事</button>
+            </section>
+            <section class="strip">
+              <div class="strip-row">
+                <span class="live"></span><span class="state">工作中</span>
+                <span class="cd">距下班 <b>1:53</b></span>
+                <span class="detail">工时详情 ›</span>
+              </div>
+              <div class="strip-metrics">
+                <span>已上班 <b>6 小时 12 分钟</b></span>
+                <span>今日已赚 <b class="money">¥412</b></span>
+                <span>摸鱼 <b>8 分钟</b></span>
+              </div>
+            </section>
+            <div class="diary">
+              <svg class="ic"><use href="#i-heart"/></svg>
+              <span>今天的日记</span><span class="diary-hint">写两句…</span>
+            </div>
+            <div class="tabs"><span class="on">今天</span><span>账本</span><span>周报</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="meta">
+        <div class="chips">
+          <span>参考 · Amie</span><span>Craft</span><span>Things 的简洁结构</span><span>糖果色 / 圆润字重</span>
+        </div>
+        <div class="swatches">
+          <span class="sw"><i style="background:#f6f5ff"></i>#F6F5FF</span>
+          <span class="sw"><i style="background:#7b6cff"></i>#7B6CFF</span>
+          <span class="sw"><i style="background:#ff7aa2"></i>#FF7AA2</span>
+          <span class="sw"><i style="background:#ffb86b"></i>#FFB86B</span>
+          <span class="sw"><i style="background:#34d399"></i>#34D399</span>
+        </div>
+        <ul class="notes">
+          <li class="pro"><b>直接回应「要趣味性」</b>：每件待办有自己的颜色，完成后圆框变绿并撒一点小星屑，即时奖励感最强。</li>
+          <li class="pro"><b>颜色有分工</b>：绿=待办、紫=工时状态、粉=日记、黄=钱，四种语义固定下来就不乱。</li>
+          <li class="con"><b>代价</b>：颜色最多，必须严守「一种颜色只干一件事」；用久了如果腻，需要能一键切回低调模式。</li>
+        </ul>
+      </div>
+    </article>
+
+    <!-- ================= D ================= -->
+    <article class="board" id="d">
+      <div class="board-head">
+        <span class="badge" style="background:linear-gradient(135deg,#ff9a5a,#0a84ff)">D</span>
+        <h2>液态玻璃<span class="en">LIQUID GLASS</span></h2>
+        <span class="verdict">最时髦 · 最贴 macOS 26</span>
+      </div>
+      <p class="tagline"><b>磨砂玻璃浮在彩色壁纸上，卡片有光的边缘。</b>控件都是悬浮小胶囊，背景的暖色会透过卡片泛出来。</p>
+
+      <div class="stage d">
+        <div class="m d">
+          <div class="win">
+            <div class="bar">
+              <div class="lights"><i></i><i></i><i></i></div>
+              <div class="titles">
+                <p class="eyebrow">DAILY V0.3.15 · 周三 12/30</p>
+                <h3>今天</h3>
+              </div>
+              <div class="tools">
+                <svg class="ic"><use href="#i-cal"/></svg>
+                <svg class="ic"><use href="#i-heart"/></svg>
+                <svg class="ic"><use href="#i-sync"/></svg>
+                <svg class="ic"><use href="#i-gear"/></svg>
+              </div>
+            </div>
+            <section class="tasks">
+              <div class="tasks-head">
+                <h4><svg class="sun"><use href="#i-sun"/></svg>今天要做</h4>
+                <span class="count">2 / 3</span>
+              </div>
+              <ul class="list">
+                <li class="done"><span class="check"><svg class="ic"><use href="#i-check"/></svg></span><span class="txt">吃药</span><span class="tag">重复</span><span class="meta">1 分钟</span></li>
+                <li><span class="check"><svg class="ic"><use href="#i-check"/></svg></span><span class="txt">表情包</span><span class="meta">未完成</span></li>
+                <li class="done"><span class="check"><svg class="ic"><use href="#i-check"/></svg></span><span class="txt">写周报</span><span class="meta">30 分钟</span></li>
+              </ul>
+              <button class="add"><svg class="ic"><use href="#i-plus"/></svg>加一件事</button>
+            </section>
+            <section class="strip">
+              <div class="strip-row">
+                <span class="live"></span><span class="state">工作中</span>
+                <span class="cd">距下班 <b>1:53</b></span>
+                <span class="detail">工时详情 ›</span>
+              </div>
+              <div class="strip-metrics">
+                <span>已上班 <b>6 小时 12 分钟</b></span>
+                <span>今日已赚 <b class="money">¥412</b></span>
+                <span>摸鱼 <b>8 分钟</b></span>
+              </div>
+            </section>
+            <div class="diary">
+              <svg class="ic"><use href="#i-heart"/></svg>
+              <span>今天的日记</span><span class="diary-hint">写两句…</span>
+            </div>
+            <div class="tabs"><span class="on">今天</span><span>账本</span><span>周报</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="meta">
+        <div class="chips">
+          <span>参考 · macOS 26 Tahoe</span><span>Raycast v2</span><span>WWDC25 Liquid Glass</span>
+        </div>
+        <div class="swatches">
+          <span class="sw"><i style="background:#ffb27d"></i>#FFB27D</span>
+          <span class="sw"><i style="background:#ff8fb1"></i>#FF8FB1</span>
+          <span class="sw"><i style="background:#7cc6ff"></i>#7CC6FF</span>
+          <span class="sw"><i style="background:#8ef0c4"></i>#8EF0C4</span>
+          <span class="sw"><i style="background:#0a84ff"></i>#0A84FF</span>
+        </div>
+        <ul class="notes">
+          <li class="pro"><b>最像 2026 年的 Mac 应用</b>：和系统设置、Raycast、Things 3.22 的新界面站在一起不违和，桌面壁纸也能参与进来。</li>
+          <li class="pro"><b>趣味来自光</b>：不用多色，靠玻璃高光、悬浮胶囊和背景透色就有「果冻感」，比糖果色更耐看。</li>
+          <li class="con"><b>代价</b>：依赖 backdrop-filter，浅色壁纸下层次会变弱；需要准备「不透明」回退，并确保文字对比度达标。</li>
+        </ul>
+      </div>
+    </article>
+
+  </main>
+
+  <section class="pick">
+    <h2>怎么选</h2>
+    <p class="sub">按你上次说的两个关键词——「主次分明、别太单一」和「趣味一点」——四套的侧重点不一样：</p>
+    <table>
+      <thead>
+        <tr><th>方向</th><th>第一眼气质</th><th>趣味</th><th>耐看</th><th>选它，如果你想要…</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="name"><i style="background:#4f91fb"></i>A 静雅原生</td>
+          <td>冷静、专业、像系统自带</td>
+          <td class="dots">●●<span>●●●</span></td>
+          <td class="dots">●●●●●</td>
+          <td>久看不腻、不打扰，干活时几乎感觉不到界面</td>
+        </tr>
+        <tr>
+          <td class="name"><i style="background:#d98f6a"></i>B 奶油手账</td>
+          <td>温暖、书卷、有手作感</td>
+          <td class="dots">●●●<span>●●</span></td>
+          <td class="dots">●●●●<span>●</span></td>
+          <td>让 Daily 像一本真正属于自己的本子，记东西有仪式感</td>
+        </tr>
+        <tr>
+          <td class="name"><i style="background:linear-gradient(135deg,#7b6cff,#ff7aa2)"></i>C 糖果果冻</td>
+          <td>明快、可爱、有奖励感</td>
+          <td class="dots">●●●●●</td>
+          <td class="dots">●●●<span>●●</span></td>
+          <td>一打开就开心，完成事情时有即时的正反馈</td>
+        </tr>
+        <tr>
+          <td class="name"><i style="background:#0a84ff"></i>D 液态玻璃</td>
+          <td>通透、时髦、最 2026</td>
+          <td class="dots">●●●●<span>●</span></td>
+          <td class="dots">●●●●<span>●</span></td>
+          <td>和 macOS 26 的桌面、小组件融为一体，看起来最「高级」</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="rec">
+      <b>我的建议：</b>如果四选一，选 <b>C</b> 最贴合你上一条说的「趣味性」；如果想要更稳、更耐看，选 <b>D</b>（玻璃质感本身就带趣味，又不会花）。
+      也可以混搭——最省心的是 <b>C 的糖果色语义 + A 的排版纪律</b>，或者 <b>D 的玻璃卡片 + C 的果冻勾选</b>。
+      拍板时直接回「A / B / C / D」，或者告诉我「X 的外观 + Y 的某一点」，我再把对应 token 落到样式里。
+    </div>
+  </section>
+
+  <p class="foot">说明：以上均为同一「今天」页的静态风格稿，任务与数字为示意，不代表真实数据；四套都保留了 Daily 现有的全部功能与布局层级（待办 → 状态栏 → 日记 → 底部导航），只更换颜色、字体、圆角、材质与微动效。</p>
+
+</div>
+</body>
+</html>

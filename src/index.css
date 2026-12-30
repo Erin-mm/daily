@@ -1,46 +1,55 @@
 :root {
-  --bg: #f1f5f8;
-  --surface: #f8fafb;
-  --surface-2: #edf2f6;
-  --surface-muted: #edf2f6;
+  /* 清透薄荷奶白底 + 小面积跳色，轻快不泛黄 */
+  --bg: #f2f8f6;
+  --surface: #ffffff;
+  --surface-2: #eaf4f0;
+  --surface-muted: #eaf4f0;
 
-  --line: rgba(127, 147, 166, 0.18);
-  --line-soft: rgba(127, 147, 166, 0.1);
-  --border: rgba(127, 147, 166, 0.18);
+  --line: rgba(86, 132, 116, 0.14);
+  --line-soft: rgba(86, 132, 116, 0.09);
+  --border: rgba(86, 132, 116, 0.14);
 
-  --ink: #28313d;
-  --ink-2: #6f7d8b;
-  --ink-3: #9aa6b2;
-  --text: #4a5663;
-  --text-strong: #28313d;
-  --text-soft: #6f7d8b;
-  --text-muted: #9aa6b2;
+  --ink: #253832;
+  --ink-2: #5f786e;
+  --ink-3: #96aba2;
+  --text: #455b52;
+  --text-strong: #253832;
+  --text-soft: #5f786e;
+  --text-muted: #96aba2;
 
-  --green: #65a476;
-  --green-ink: #4b8660;
-  --green-wash: rgba(101, 164, 118, 0.12);
-  --accent: #65a476;
+  /* 薄荷绿：待办与进行中 */
+  --green: #52b788;
+  --green-ink: #2d8a62;
+  --green-wash: rgba(82, 183, 136, 0.13);
+  --accent: #52b788;
 
-  --sun: #e2a94f;
-  --sun-ink: #a97518;
-  --sun-wash: rgba(226, 169, 79, 0.14);
+  /* 蜂蜜黄：只留给钱和一点点小太阳 */
+  --sun: #f2bc4e;
+  --sun-ink: #b17a1b;
+  --sun-wash: rgba(242, 188, 78, 0.16);
 
-  --coral: #cf7b6c;
-  --coral-ink: #b25c4d;
-  --coral-wash: rgba(207, 123, 108, 0.12);
+  /* 晴空蓝：日记与周报 */
+  --sky: #5aa9d6;
+  --sky-ink: #2f7fa8;
+  --sky-wash: rgba(90, 169, 214, 0.13);
 
-  --success: #35b46f;
-  --danger: #b75b5b;
+  /* 蜜桃珊瑚：加班与提醒 */
+  --coral: #f2877a;
+  --coral-ink: #c85c4e;
+  --coral-wash: rgba(242, 135, 122, 0.14);
+
+  --success: #3da975;
+  --danger: #c45f58;
 
   --r-lg: 22px;
   --r-md: 16px;
   --r-sm: 11px;
 
   --sh-card:
-    0 6px 18px rgba(101, 119, 138, 0.05),
-    inset 0 1px 0 rgba(255, 255, 255, 0.7);
-  --sh-win: 0 30px 70px rgba(73, 91, 110, 0.16), 0 0 0 1px rgba(255, 255, 255, 0.6);
-  --sh-soft: 0 3px 10px rgba(101, 119, 138, 0.04);
+    0 6px 20px rgba(52, 120, 96, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --sh-win: 0 30px 70px rgba(48, 90, 75, 0.15), 0 0 0 1px rgba(255, 255, 255, 0.6);
+  --sh-soft: 0 3px 10px rgba(52, 120, 96, 0.045);
 
   --ui: 'PingFang SC', 'Hiragino Sans GB', ui-sans-serif, system-ui, sans-serif;
   --num: ui-rounded, 'SF Pro Rounded', 'PingFang SC', ui-sans-serif, sans-serif;

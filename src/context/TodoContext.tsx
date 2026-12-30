@@ -112,6 +112,7 @@ function withDay(
 }
 
 export type AppView = 'tasks' | 'calendar' | 'diary' | 'diaryList' | 'settings' | 'batch' | 'comp'
+export type SettingsSection = 'basic' | 'appearance' | 'backup' | 'github' | 'weekly' | 'comp'
 
 export type DiaryListEntry = {
   dateKey: string
@@ -172,7 +173,9 @@ type TodoContextValue = {
   goToTasks: () => void
   goToCalendar: () => void
   goToDiary: () => void
-  goToSettings: () => void
+  goToSettings: (section?: SettingsSection) => void
+  settingsSection: SettingsSection | null
+  setSettingsSection: (section: SettingsSection | null) => void
   selectedDiary: string
   diaryEntries: DiaryListEntry[]
   updateDiary: (content: string) => void
@@ -231,10 +234,12 @@ export function TodoProvider({
 }) {
   const [tasksByDate, setTasksByDate] = useState<TasksByDate>({})
   const [recurringRules, setRecurringRules] = useState<RecurringRule[]>([])
+  const [todayKey, setTodayKey] = useState(() => toDateKey(new Date()))
   const [selectedDate, setSelectedDate] = useState(() => toDateKey(new Date()))
   const [calendarMonth, setCalendarMonth] = useState(() => fromDateKey(toDateKey(new Date())))
   const [newTask, setNewTask] = useState('')
   const [currentView, setCurrentView] = useState<AppView>('tasks')
+  const [settingsSection, setSettingsSection] = useState<SettingsSection | null>(null)
   const [batchTaskId, setBatchTaskId] = useState<string | null>(null)
   const [autoLaunchEnabled, setAutoLaunchEnabled] = useState(false)
   const [featureSettings, setFeatureSettings] = useState<FeatureSettings>(DEFAULT_FEATURE_SETTINGS)
@@ -273,7 +278,6 @@ export function TodoProvider({
   const isGitHubSyncingRef = useRef(false)
   const hasQueuedGitHubSyncRef = useRef(false)
 
-  const todayKey = toDateKey(new Date())
   const selectedTasks = (tasksByDate[selectedDate] ?? EMPTY_TASKS).filter((task) => !task.deletedAt)
   const todayCompletedCount = useMemo(
     () =>
@@ -481,6 +485,12 @@ export function TodoProvider({
 
     function syncTodayTasks() {
       const today = toDateKey(new Date())
+      if (today !== todayKey) {
+        setTodayKey(today)
+        // 跨天时若正停在昨天的「今天」页，自动跟到新的一天；正在翻看其他日期则保持不动
+        setSelectedDate((current) => (current === todayKey ? today : current))
+        setCalendarMonth(fromDateKey(today))
+      }
       setTasksByDate((current) =>
         applyRecurringRulesForDate(
           rollOverIncompleteTasks(current, today),
@@ -492,11 +502,13 @@ export function TodoProvider({
 
     syncTodayTasks()
     const timer = window.setInterval(syncTodayTasks, RECURRING_SYNC_INTERVAL_MS)
+    document.addEventListener('visibilitychange', syncTodayTasks)
 
     return () => {
       window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', syncTodayTasks)
     }
-  }, [isLoaded, recurringRules])
+  }, [isLoaded, recurringRules, todayKey])
 
   useEffect(() => {
     if (!isDiaryLoaded) {
@@ -986,12 +998,21 @@ export function TodoProvider({
       setCurrentView('diary')
     }
   }, [featureSettings.diaryEnabled, pushNavigationSnapshot])
-  const goToSettings = useCallback(() => {
-    pushNavigationSnapshot()
-    setCurrentView('settings')
-  }, [pushNavigationSnapshot])
+  const goToSettings = useCallback(
+    (section?: SettingsSection) => {
+      pushNavigationSnapshot()
+      setSettingsSection(section ?? null)
+      setCurrentView('settings')
+    },
+    [pushNavigationSnapshot],
+  )
 
   const goBack = useCallback(() => {
+    if (currentView === 'settings' && settingsSection) {
+      setSettingsSection(null)
+      return
+    }
+    setSettingsSection(null)
     if ((currentView === 'diary' || currentView === 'diaryList') && isDiaryLoaded) {
       void saveDiaries(diarySyncData)
         .then(() => setDiaryError(''))
@@ -1013,7 +1034,7 @@ export function TodoProvider({
 
     setBatchTaskId(null)
     setCurrentView('tasks')
-  }, [currentView, diarySyncData, isDiaryLoaded])
+  }, [currentView, diarySyncData, isDiaryLoaded, settingsSection])
 
   const openBatchView = useCallback((taskId: string) => {
     pushNavigationSnapshot()
@@ -1566,6 +1587,8 @@ export function TodoProvider({
       goToCalendar,
       goToDiary,
       goToSettings,
+      settingsSection,
+      setSettingsSection,
       goBack,
       goToToday,
       goToComp,
@@ -1649,6 +1672,8 @@ export function TodoProvider({
       selectDate,
       selectedDate,
       selectedTasks,
+      settingsSection,
+      setSettingsSection,
       tasksByDate,
       todayCompletedCount,
       todayFishMinutes,

@@ -3,11 +3,10 @@
 # 用户直接维护：~/Library/Application Support/daily/weekly-config.json
 # 简洁格式示例：
 #   {
-#     "authors": ["yuanmengjie@mcst.org.cn", "袁梦婕"],
-#     "reportDir": "/Users/erin/work/vault/周报",
+#     "authors": ["your@email.com", "你的名字"],
+#     "reportDir": "/Users/you/vault/周报",
 #     "projects": {
-#       "影阵": "/Users/erin/work/code/yz-frontend",
-#       "nlyz": "/Users/erin/work/code/nlyz"
+#       "项目名": "/Users/you/code/project"
 #     }
 #   }
 # scanNested 无需填写：scanRoot 下有 .git 就只采它，否则自动递归找子仓库。
@@ -24,7 +23,7 @@ else
   RAW_CONFIG="${SCRIPT_DIR}/config.json"
 fi
 
-CACHE_DIR="${HOME}/.cursor/weekly-reports"
+CACHE_DIR="${DAILY_WEEKLY_DATA:-${HOME}/Library/Application Support/daily/weekly-reports}"
 NORMALIZED_CONFIG="${CACHE_DIR}/config.normalized.json"
 mkdir -p "$CACHE_DIR"
 
@@ -52,7 +51,7 @@ if ! jq -e '
     authorNames: (.authorNames // ((.authors // []) | map(select(contains("@") | not))) // []),
     scanMaxDepth: (.scanMaxDepth // 3),
     projects: (projects_array | map(norm_project)),
-    ai: (.ai // { agentBin: "agent", mode: "ask", model: "" }),
+    ai: (.ai // {}),
     obsidian: (
       if .reportDir then
         { vaultPath: (.reportDir | sub("/[^/]+$"; "")),
@@ -75,5 +74,6 @@ fi
 
 CONFIG="$NORMALIZED_CONFIG"
 export CONFIG
+export CACHE_DIR
 export WEEKLY_CONFIG_PATH="$RAW_CONFIG"
 export SCRIPT_DIR

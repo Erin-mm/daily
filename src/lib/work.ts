@@ -1,5 +1,6 @@
 import { daysBetween, fromDateKey, toDateKey } from './date'
 import type {
+  AppTheme,
   CompUse,
   OvertimeEntry,
   WorkData,
@@ -11,7 +12,10 @@ const MINUTE = 60 * 1000
 const MONTHLY_WORK_DAYS = 21.75
 const HOURS_PER_DAY = 8
 
+export const APP_THEMES: AppTheme[] = ['mint', 'native', 'journal', 'candy', 'glass']
+
 export const DEFAULT_WORK_SETTINGS: WorkSettings = {
+  theme: 'mint',
   monthlySalary: 12000,
   workStart: '09:00',
   workEnd: '17:00',
@@ -62,6 +66,9 @@ export function normalizeWorkSettings(raw: unknown): WorkSettings {
   const settings = (raw && typeof raw === 'object' ? raw : {}) as Partial<WorkSettings>
 
   return {
+    theme: APP_THEMES.includes(settings.theme as AppTheme)
+      ? (settings.theme as AppTheme)
+      : DEFAULT_WORK_SETTINGS.theme,
     monthlySalary: Math.round(clampNumber(settings.monthlySalary, DEFAULT_WORK_SETTINGS.monthlySalary, 0, 10_000_000)),
     workStart: normalizeTime(settings.workStart, DEFAULT_WORK_SETTINGS.workStart),
     workEnd: normalizeTime(settings.workEnd, DEFAULT_WORK_SETTINGS.workEnd),

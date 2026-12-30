@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
+import './themes.css'
 import { AppHeader, type TabKey } from './components/AppHeader'
 import { TabBar } from './components/TabBar'
 import { WidgetApp } from './components/WidgetApp'
@@ -17,8 +18,17 @@ import { WeeklyPage } from './pages/WeeklyPage'
 const isWidgetWindow =
   typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('widget')
 
+// 把当前风格写到 <html data-theme>，CSS 里按主题覆盖变量和组件样式
+function ThemeSync() {
+  const { work } = useTodo()
+  useEffect(() => {
+    document.documentElement.dataset.theme = work.settings.theme || 'mint'
+  }, [work.settings.theme])
+  return null
+}
+
 function MainApp() {
-  const { currentView, featureSettings, goToTasks, goToToday } = useTodo()
+  const { currentView, featureSettings, goToTasks, goToToday, settingsSection } = useTodo()
   const [tab, setTab] = useState<TabKey>(() => {
     const initial = new URLSearchParams(window.location.search).get('tab')
     return initial === 'ledger' || initial === 'week' ? initial : 'today'
@@ -31,7 +41,7 @@ function MainApp() {
     if (bodyRef.current) {
       bodyRef.current.scrollTop = 0
     }
-  }, [currentView, tab])
+  }, [currentView, tab, settingsSection])
 
   // 锁定滚动位置：隐藏的 checkbox / 按钮抢焦点时，Chromium 会把滚动容器滚到它的绝对位置，
   // 表现为点开关或同步后页面「往上飞」。这里在任何控件获得焦点后把滚动位置还原。
@@ -79,7 +89,9 @@ function MainApp() {
   }
 
   return (
-    <main className="app-shell">
+    <>
+      <ThemeSync />
+      <main className="app-shell">
       <section className={isSubView ? 'win win--page' : 'win'} aria-label="Daily">
         <AppHeader tab={tab} onTabChange={changeTab} />
 
@@ -98,7 +110,8 @@ function MainApp() {
 
         {!isSubView && <TabBar tab={tab} onChange={changeTab} />}
       </section>
-    </main>
+      </main>
+    </>
   )
 }
 
@@ -106,6 +119,7 @@ function App() {
   if (isWidgetWindow) {
     return (
       <TodoProvider syncEnabled={false}>
+        <ThemeSync />
         <WidgetApp />
       </TodoProvider>
     )

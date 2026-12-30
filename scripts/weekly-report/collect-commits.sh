@@ -4,8 +4,8 @@ set -eo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/config.sh"
-OUTPUT_DIR="${HOME}/.cursor/weekly-reports/raw"
-LOCK_FILE="${HOME}/.cursor/weekly-reports/.readonly-session"
+OUTPUT_DIR="${CACHE_DIR}/raw"
+LOCK_FILE="${CACHE_DIR}/.readonly-session"
 
 if [[ ! -f "$CONFIG" ]]; then
   echo "缺少配置文件: $CONFIG" >&2

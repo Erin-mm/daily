@@ -101,10 +101,10 @@
 `scripts/weekly-report/generate-weekly-report.sh` 一条命令已经串完「采集 → AI 总结 → 写 Obsidian」。Daily 只做三件事：
 
 1. 主进程 `execFile('bash', ['.../generate-weekly-report.sh'])` 跑一遍；
-2. 读回 `~/work/vault/周报/YYYY-Www.md` 和 `~/.cursor/weekly-reports/raw/YYYY-Www.json`；
+2. 读回配置里的 `reportDir/YYYY-Www.md` 和 `~/Library/Application Support/daily/weekly-reports/raw/YYYY-Www.json`；
 3. 解析成「总结段落 + 按项目 commit」渲染。
 
-AI 总结仍然交给 Cursor Agent，Daily 不重复实现，也不碰业务仓库。
+AI 总结交给本机的 WorkBuddy Code CN CLI（Key 在「设置 → 周报 AI Key」填写），定时由应用内调度，也不碰业务仓库。
 
 ## 六、待你确认
 

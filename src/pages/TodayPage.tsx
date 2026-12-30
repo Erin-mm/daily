@@ -56,6 +56,7 @@ export function TodayPage() {
   } = useTodo()
   const now = useNow(1000)
   const [showHow, setShowHow] = useState(false)
+  const [showWorkDetail, setShowWorkDetail] = useState(false)
   const [isAdding, setIsAdding] = useState(false)
   const [durationTaskId, setDurationTaskId] = useState<string | null>(null)
   const [customMinutes, setCustomMinutes] = useState('')
@@ -146,8 +147,50 @@ export function TodayPage() {
 
   return (
     <>
-      <section className="shift-card" aria-label="今日工时">
-        <div className="shift-head">
+      <section className="shift-strip" aria-label="今日状态">
+        <div className="strip-top">
+          <span className={stats.state === 'working' ? 'chip chip--live' : 'chip'}>
+            {STATE_LABELS[stats.state]}
+          </span>
+          <div className="strip-countdown">
+            <strong>{countdownNode}</strong>
+            <span>{countdownLabel}</span>
+          </div>
+          {canLogOvertime && (
+            <button
+              className="shift-action shift-action--quiet"
+              type="button"
+              title="平时不用打卡，只有加班了才点一下记下班时间"
+              onClick={clockOut}
+            >
+              记加班
+            </button>
+          )}
+          <button
+            className="strip-detail"
+            type="button"
+            aria-expanded={showWorkDetail}
+            onClick={() => setShowWorkDetail((open) => !open)}
+          >
+            {showWorkDetail ? '收起' : '工时详情 ›'}
+          </button>
+        </div>
+        <div className="strip-metrics">
+          <span>
+            已上班 <b>{formatDuration(stats.elapsedMinutes)}</b>
+          </span>
+          <span>
+            今日已赚 <b className="money">{formatMoney(stats.earnings)}</b>
+          </span>
+          <span>
+            摸鱼 <b>{formatMinutesShort(fishMinutes)}</b>
+          </span>
+        </div>
+      </section>
+
+      {showWorkDetail && (
+        <section className="shift-card" aria-label="今日工时">
+          <div className="shift-head">
           <span className={stats.state === 'working' ? 'chip chip--live' : 'chip'}>
             {STATE_LABELS[stats.state]}
           </span>
@@ -171,6 +214,13 @@ export function TodayPage() {
               记加班
             </button>
           ) : null}
+          <button
+            className="strip-detail"
+            type="button"
+            onClick={() => setShowWorkDetail(false)}
+          >
+            收起
+          </button>
         </div>
 
         <div className="shift-main">
@@ -264,189 +314,212 @@ export function TodayPage() {
           )}
         </div>
       </section>
-
-      <div className="list-head">
-        <p>{listTitle}</p>
-        <span>
-          {completedCount} / {selectedTasks.length}
-        </span>
-      </div>
-
-      <div className="task-list">
-        {selectedTasks.length === 0 && !isAdding && (
-          <p className="task-empty">
-            {isReadOnlyDate ? '这一天没有任务。' : '今天还没有任务，加一件小事就够。'}
+      )}
+      <section className="task-hero" aria-label={listTitle}>
+        <div className="list-head">
+          <p>
+            {listTitle}
+            <i className="hero-sun" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="4.2" />
+                <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4" />
+              </svg>
+            </i>
           </p>
-        )}
+          <span>
+            {completedCount} / {selectedTasks.length}
+          </span>
+        </div>
 
-        {selectedTasks.map((task) => (
-          <Fragment key={task.id}>
-            <div className={task.completed ? 'task done' : 'task'}>
-              <button
-                className="task-check"
-                type="button"
-                aria-pressed={task.completed}
-                aria-label={task.text}
-                disabled={isReadOnlyDate}
-                onClick={() => {
-                  if (task.completed) {
-                    toggleTask(task.id)
-                    return
-                  }
-                  if (task.recurringRuleId && task.fishMinutes) {
-                    toggleTask(task.id, task.fishMinutes)
-                    return
-                  }
-                  toggleDurationPicker(task.id, task.fishMinutes)
-                }}
-              >
-                <i className="box" />
-              </button>
-              <span className="task-text">{task.text}</span>
-              {task.completed && (
+        <div className="task-list">
+          {selectedTasks.length === 0 && !isAdding && (
+            <p className="task-empty">
+              {isReadOnlyDate ? '这一天没有任务。' : '今天还没有任务，加一件小事就够。'}
+            </p>
+          )}
+
+          {selectedTasks.map((task) => (
+            <Fragment key={task.id}>
+              <div className={task.completed ? 'task done' : 'task'}>
                 <button
+                  className="task-check"
                   type="button"
-                  className="task-fish"
-                  title="改一下这件事花了多久"
-                  onClick={() => toggleDurationPicker(task.id, task.fishMinutes)}
+                  aria-pressed={task.completed}
+                  aria-label={task.text}
+                  disabled={isReadOnlyDate}
+                  onClick={() => {
+                    if (task.completed) {
+                      toggleTask(task.id)
+                      return
+                    }
+                    if (task.recurringRuleId && task.fishMinutes) {
+                      toggleTask(task.id, task.fishMinutes)
+                      return
+                    }
+                    toggleDurationPicker(task.id, task.fishMinutes)
+                  }}
                 >
-                  {formatMinutesShort(task.fishMinutes ?? settings.defaultTaskFishMinutes)}
+                  <i className="box" />
                 </button>
-              )}
-              {!isReadOnlyDate && (
-                <span className="task-tools">
+                <span className="task-text">{task.text}</span>
+                {task.completed && (
                   <button
                     type="button"
-                    className={hasBatchSchedule(task) ? 'task-tool is-on' : 'task-tool'}
-                    aria-label={`为「${task.text}」设置重复`}
-                    onClick={() => openBatchView(task.id)}
+                    className="task-fish"
+                    title="改一下这件事花了多久"
+                    onClick={() => toggleDurationPicker(task.id, task.fishMinutes)}
                   >
-                    重复
+                    {formatMinutesShort(task.fishMinutes ?? settings.defaultTaskFishMinutes)}
                   </button>
-                  <button
-                    type="button"
-                    className="task-tool"
-                    aria-label={`删除「${task.text}」`}
-                    onClick={() => deleteTask(task.id)}
-                  >
-                    删除
-                  </button>
-                </span>
-              )}
-            </div>
-
-            {durationTaskId === task.id && (
-              <div className="task-duration">
-                {customEditing ? (
-                  <>
+                )}
+                {!isReadOnlyDate && (
+                  <span className="task-tools">
                     <button
                       type="button"
-                      className="dur-chip is-on"
-                      aria-expanded
-                      title="收起输入框"
-                      onClick={() => setCustomEditing(false)}
+                      className={hasBatchSchedule(task) ? 'task-tool is-on' : 'task-tool'}
+                      aria-label={`为「${task.text}」设置重复`}
+                      onClick={() => openBatchView(task.id)}
                     >
-                      自定义
+                      重复
                     </button>
-                    <form
-                      className="dur-custom"
-                      onSubmit={(event) => {
-                        event.preventDefault()
-                        completeWithMinutes(task.id, Number(customMinutes), task.completed)
-                      }}
+                    <button
+                      type="button"
+                      className="task-tool"
+                      aria-label={`删除「${task.text}」`}
+                      onClick={() => deleteTask(task.id)}
                     >
-                      <input
-                        autoFocus
-                        type="number"
-                        min={1}
-                        max={480}
-                        inputMode="numeric"
-                        placeholder="如 45"
-                        aria-label="自定义时长，单位分钟"
-                        value={customMinutes}
-                        onChange={(event) => setCustomMinutes(event.target.value)}
-                        onKeyDown={(event) => {
-                          if (event.key === 'Escape') {
-                            setCustomEditing(false)
-                            setCustomMinutes('')
-                          }
-                        }}
-                      />
-                      <span>分钟</span>
+                      删除
+                    </button>
+                  </span>
+                )}
+              </div>
+
+              {durationTaskId === task.id && (
+                <div className="task-duration">
+                  {customEditing ? (
+                    <>
                       <button
-                        type="submit"
-                        className="dur-ok"
-                        disabled={!(Number(customMinutes) > 0)}
+                        type="button"
+                        className="dur-chip is-on"
+                        aria-expanded
+                        title="收起输入框"
+                        onClick={() => setCustomEditing(false)}
                       >
-                        好
+                        自定义
                       </button>
-                    </form>
-                  </>
-                ) : (
-                  <>
-                    {DURATION_CHOICES.map((value) => (
+                      <form
+                        className="dur-custom"
+                        onSubmit={(event) => {
+                          event.preventDefault()
+                          completeWithMinutes(task.id, Number(customMinutes), task.completed)
+                        }}
+                      >
+                        <input
+                          autoFocus
+                          type="number"
+                          min={1}
+                          max={480}
+                          inputMode="numeric"
+                          placeholder="如 45"
+                          aria-label="自定义时长，单位分钟"
+                          value={customMinutes}
+                          onChange={(event) => setCustomMinutes(event.target.value)}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Escape') {
+                              setCustomEditing(false)
+                              setCustomMinutes('')
+                            }
+                          }}
+                        />
+                        <span>分钟</span>
+                        <button
+                          type="submit"
+                          className="dur-ok"
+                          disabled={!(Number(customMinutes) > 0)}
+                        >
+                          好
+                        </button>
+                      </form>
+                    </>
+                  ) : (
+                    <>
+                      {DURATION_CHOICES.map((value) => (
+                        <button
+                          key={value}
+                          type="button"
+                          className="dur-chip"
+                          onClick={() => completeWithMinutes(task.id, value, task.completed)}
+                        >
+                          {formatMinutesShort(value)}
+                        </button>
+                      ))}
                       <button
-                        key={value}
                         type="button"
                         className="dur-chip"
-                        onClick={() => completeWithMinutes(task.id, value, task.completed)}
+                        aria-expanded={false}
+                        onClick={() => setCustomEditing(true)}
                       >
-                        {formatMinutesShort(value)}
+                        自定义
                       </button>
-                    ))}
-                    <button
-                      type="button"
-                      className="dur-chip"
-                      aria-expanded={false}
-                      onClick={() => setCustomEditing(true)}
-                    >
-                      自定义
-                    </button>
-                  </>
-                )}
-                <button type="button" className="dur-cancel" onClick={closeDurationPicker}>
-                  取消
-                </button>
-              </div>
-            )}
-          </Fragment>
-        ))}
+                    </>
+                  )}
+                  <button type="button" className="dur-cancel" onClick={closeDurationPicker}>
+                    取消
+                  </button>
+                </div>
+              )}
+            </Fragment>
+          ))}
 
-        {isAdding ? (
-          <form className="task-add" onSubmit={submitTask}>
-            <input
-              autoFocus
-              type="text"
-              value={newTask}
-              placeholder="要做的下一件事…"
-              onChange={(event) => setNewTask(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') {
+          {isAdding ? (
+            <form className="task-add" onSubmit={submitTask}>
+              <input
+                autoFocus
+                type="text"
+                value={newTask}
+                placeholder="要做的下一件事…"
+                onChange={(event) => setNewTask(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') {
+                    setNewTask('')
+                    setIsAdding(false)
+                  }
+                }}
+              />
+              <button type="submit">加</button>
+              <button
+                type="button"
+                className="task-add-cancel"
+                onClick={() => {
                   setNewTask('')
                   setIsAdding(false)
-                }
-              }}
-            />
-            <button type="submit">加</button>
-            <button
-              type="button"
-              className="task-add-cancel"
-              onClick={() => {
-                setNewTask('')
-                setIsAdding(false)
-              }}
-            >
-              取消
-            </button>
-          </form>
-        ) : (
-          !isReadOnlyDate && (
-            <button className="add-task" type="button" onClick={() => setIsAdding(true)}>
-              ＋ 再加一件事
-            </button>
-          )
+                }}
+              >
+                取消
+              </button>
+            </form>
+          ) : (
+            !isReadOnlyDate && (
+              <button className="add-task" type="button" onClick={() => setIsAdding(true)}>
+                ＋ 再加一件事
+              </button>
+            )
+          )}
+        </div>
+
+        {isToday && selectedTasks.length > 0 && completedCount === selectedTasks.length && (
+          <p className="all-done">
+            <i aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z" />
+                <path d="m19 16 .7 1.8L21.5 18.5l-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7Z" />
+              </svg>
+            </i>
+            今天都做完啦，安心去晒会儿太阳
+          </p>
         )}
-      </div>
+      </section>
+
 
       <div className="diary-row">
         <button className="diary-row-main" type="button" onClick={() => openDiaryDate(todayKey)}>

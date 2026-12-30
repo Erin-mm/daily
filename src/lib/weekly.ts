@@ -1,6 +1,11 @@
 import type {
+  AiKeySaveResult,
+  AiKeyStatus,
   WeeklyConfigFile,
   WeeklyConfigSaveResult,
+  WeeklyPromptFile,
+  WeeklyPromptSaveResult,
+  WeeklySchedule,
   WeeklySnapshot,
 } from '../types/electron'
 
@@ -196,6 +201,123 @@ export async function resetWeeklyConfig(): Promise<WeeklyConfigFile> {
   } catch (error) {
     return {
       ...EMPTY_CONFIG,
+      error: error instanceof Error ? error.message : String(error),
+    }
+  }
+}
+
+const EMPTY_PROMPT: WeeklyPromptFile = { path: '', content: '' }
+
+export async function loadWeeklyPrompt(): Promise<WeeklyPromptFile> {
+  if (!window.dailyDesktop?.loadWeeklyPrompt) {
+    return EMPTY_PROMPT
+  }
+  try {
+    return await window.dailyDesktop.loadWeeklyPrompt()
+  } catch (error) {
+    return {
+      ...EMPTY_PROMPT,
+      error: error instanceof Error ? error.message : String(error),
+    }
+  }
+}
+
+export async function saveWeeklyPrompt(content: string): Promise<WeeklyPromptSaveResult> {
+  if (!window.dailyDesktop?.saveWeeklyPrompt) {
+    return { ok: false, error: '当前环境不支持保存提示词' }
+  }
+  try {
+    return await window.dailyDesktop.saveWeeklyPrompt(content)
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+    }
+  }
+}
+
+export async function resetWeeklyPrompt(): Promise<WeeklyPromptFile> {
+  if (!window.dailyDesktop?.resetWeeklyPrompt) {
+    return EMPTY_PROMPT
+  }
+  try {
+    return await window.dailyDesktop.resetWeeklyPrompt()
+  } catch (error) {
+    return {
+      ...EMPTY_PROMPT,
+      error: error instanceof Error ? error.message : String(error),
+    }
+  }
+}
+
+export const EMPTY_WEEKLY_SCHEDULE: WeeklySchedule = {
+  enabled: false,
+  weekday: 5,
+  hour: 16,
+  minute: 0,
+  lastRunKey: '',
+}
+
+export async function getWeeklySchedule(): Promise<WeeklySchedule> {
+  if (!window.dailyDesktop?.getWeeklySchedule) {
+    return EMPTY_WEEKLY_SCHEDULE
+  }
+  try {
+    return await window.dailyDesktop.getWeeklySchedule()
+  } catch (error) {
+    console.error('Failed to read weekly schedule:', error)
+    return EMPTY_WEEKLY_SCHEDULE
+  }
+}
+
+export async function saveWeeklySchedule(data: WeeklySchedule): Promise<WeeklySchedule> {
+  if (!window.dailyDesktop?.saveWeeklySchedule) {
+    return EMPTY_WEEKLY_SCHEDULE
+  }
+  return await window.dailyDesktop.saveWeeklySchedule(data)
+}
+
+const EMPTY_AI_KEY: AiKeyStatus = { configured: false, tail: '' }
+
+export async function getAiKeyStatus(): Promise<AiKeyStatus> {
+  if (!window.dailyDesktop?.getAiKeyStatus) {
+    return EMPTY_AI_KEY
+  }
+  try {
+    return await window.dailyDesktop.getAiKeyStatus()
+  } catch (error) {
+    return {
+      ...EMPTY_AI_KEY,
+      error: error instanceof Error ? error.message : String(error),
+    }
+  }
+}
+
+export async function saveAiKey(key: string): Promise<AiKeySaveResult> {
+  if (!window.dailyDesktop?.saveAiKey) {
+    return { ok: false, configured: false, tail: '', error: '当前环境不支持保存 Key' }
+  }
+  try {
+    return await window.dailyDesktop.saveAiKey(key)
+  } catch (error) {
+    return {
+      ok: false,
+      configured: false,
+      tail: '',
+      error: error instanceof Error ? error.message : String(error),
+    }
+  }
+}
+
+export async function clearAiKey(): Promise<AiKeyStatus> {
+  if (!window.dailyDesktop?.clearAiKey) {
+    return EMPTY_AI_KEY
+  }
+  try {
+    return await window.dailyDesktop.clearAiKey()
+  } catch (error) {
+    return {
+      ...EMPTY_AI_KEY,
       error: error instanceof Error ? error.message : String(error),
     }
   }

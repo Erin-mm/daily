@@ -1568,11 +1568,90 @@ select:focus-visible {
   cursor: default;
 }
 
-.week-config-toggle {
+.week-state-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.week-state button.ghost {
+  color: var(--ink-3);
+  background: transparent;
+}
+
+.week-schedule {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+  margin-bottom: 10px;
+  padding: 12px 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--sh-soft);
+}
+
+.week-schedule-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.week-schedule-fields {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.week-schedule-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.week-schedule-fields select,
+.week-schedule-fields input[type='time'] {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 11.5px;
+}
+
+.week-schedule-fields button {
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--green-wash);
+  color: var(--green-ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.week-schedule-help {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.week-config-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
   margin-top: 14px;
 }
 
-.week-config-toggle button {
+.week-config-toggles button {
   padding: 2px 0;
   border: 0;
   background: none;
@@ -1581,22 +1660,30 @@ select:focus-visible {
   cursor: pointer;
 }
 
-.week-config-toggle button:hover {
+.week-config-toggles button:hover {
   color: var(--green-ink);
 }
 
-.week-config-toggle button span {
+.week-config-toggles button span {
   margin-left: 3px;
   font-weight: 400;
 }
 
 .week-config {
   margin-top: 8px;
+  margin-bottom: 10px;
 }
 
 .week-config-path {
-  margin: 0 0 10px;
+  margin: 0 0 6px;
   overflow: hidden;
+}
+
+.week-config-hint {
+  margin: 0 0 10px;
+  color: var(--ink-3);
+  font-size: 11px;
+  line-height: 1.5;
 }
 
 .week-config-path code {
@@ -2221,6 +2308,114 @@ select:focus-visible {
 
 /* ---------- 设置 ---------- */
 
+.settings-intro {
+  margin: 0 0 10px;
+  color: var(--ink-3);
+  font-size: 11px;
+}
+
+.settings-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--sh-soft);
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-menu-item strong {
+  display: block;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.settings-menu-item > div > span {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-3);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.settings-menu-arrow {
+  flex: 0 0 auto;
+  color: var(--ink-3);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.settings-menu-item:hover,
+.settings-menu-item:focus-visible {
+  outline: none;
+  background: var(--green-wash);
+}
+
+.settings-back {
+  margin: 0 0 8px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  font: 600 11px/1.5 var(--ui);
+  color: var(--green-ink);
+  cursor: pointer;
+}
+
+.settings-back:focus-visible {
+  outline: none;
+}
+
+.settings-subpage-title {
+  margin-bottom: 12px;
+}
+
+.settings-subpage-title strong,
+.settings-subhead strong {
+  display: block;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.settings-subpage-title span,
+.settings-subhead span {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-3);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.settings-subhead {
+  margin-bottom: 4px;
+}
+
+.settings-row > button {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--green-wash);
+  color: var(--green-ink);
+  font: 600 11.5px/1.4 var(--ui);
+  cursor: pointer;
+}
+
+.settings-row > button:focus-visible {
+  outline: none;
+}
+
 .settings-panel,
 .settings-backup-panel,
 .settings-sync-panel {
@@ -2511,6 +2706,116 @@ select:focus-visible {
 .settings-sync-status.error,
 .settings-backup-status.error {
   color: var(--danger);
+}
+
+.settings-aikey-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--sh-soft);
+}
+
+.settings-aikey-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.settings-aikey-head strong {
+  display: block;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.settings-aikey-head > div > span {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-3);
+  font-size: 11px;
+}
+
+.aikey-badge {
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink-3);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.aikey-badge.ready {
+  border-color: transparent;
+  background: var(--green-wash);
+  color: var(--green-ink);
+}
+
+.settings-aikey-row {
+  display: flex;
+  gap: 8px;
+}
+
+.settings-aikey-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 11.5px;
+}
+
+.settings-aikey-row button {
+  flex: 0 0 auto;
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--green-ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.settings-aikey-row button.ghost {
+  color: var(--ink-3);
+}
+
+.settings-aikey-row button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.settings-aikey-help {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.settings-aikey-help .link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--green-ink);
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.settings-aikey-panel .settings-sync-status {
+  min-height: 0;
+  text-align: left;
 }
 
 .switch {
@@ -2866,10 +3171,250 @@ textarea {
 
 input:not([type='checkbox']):not([type='radio']):not([type='range']):focus,
 textarea:focus {
-  background-color: rgba(101, 164, 118, 0.18);
+  background-color: rgba(82, 183, 136, 0.18);
 }
 
 input:not([type='checkbox']):not([type='radio']):not([type='range']):focus::placeholder,
 textarea:focus::placeholder {
-  color: rgba(101, 164, 118, 0.55);
+  color: rgba(45, 138, 98, 0.6);
+}
+
+/* ============================================================
+   v3 视觉整理：薄荷底、轻快点缀，待办为主、状态为辅
+   ============================================================ */
+
+.eyebrow {
+  color: var(--green-ink);
+}
+
+/* 第一视觉：今天要做 */
+.task-hero {
+  padding: 14px 14px 15px;
+  border: 1px solid rgba(82, 183, 136, 0.22);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--sh-card);
+}
+
+.task-hero .list-head {
+  margin: 0 2px 11px;
+}
+
+.task-hero .list-head p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.hero-sun {
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  color: var(--sun);
+}
+
+.hero-sun svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+.task-hero .list-head > span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--green-ink);
+}
+
+.task-hero .task {
+  background: var(--surface);
+  border-color: rgba(82, 183, 136, 0.16);
+  padding: 11px 12px;
+}
+
+.task-hero .task:hover {
+  border-color: rgba(82, 183, 136, 0.36);
+}
+
+.task-hero .task-check .box {
+  border-color: rgba(82, 183, 136, 0.45);
+}
+
+.task.done .box {
+  animation: check-pop 260ms cubic-bezier(0.22, 1.4, 0.4, 1);
+}
+
+@keyframes check-pop {
+  0% {
+    transform: scale(0.82);
+  }
+  55% {
+    transform: scale(1.16);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.all-done {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 10px 0 0;
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: var(--green-wash);
+  color: var(--green-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.all-done i {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  color: var(--sun-ink);
+}
+
+.all-done svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.task-hero .add-task {
+  border-color: rgba(82, 183, 136, 0.26);
+  color: var(--green-ink);
+  background: rgba(82, 183, 136, 0.05);
+}
+
+.task-hero .add-task:hover {
+  background: rgba(82, 183, 136, 0.12);
+  color: var(--green-ink);
+}
+
+/* 第二视觉：一条轻快的今日状态栏 */
+.shift-strip {
+  padding: 11px 14px;
+  border: 1px solid rgba(90, 169, 214, 0.2);
+  border-radius: var(--r-md);
+  background: linear-gradient(120deg, rgba(90, 169, 214, 0.09) 0%, var(--surface) 56%);
+  box-shadow: var(--sh-card);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.strip-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.strip-countdown {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+}
+
+.strip-countdown strong {
+  font: 700 20px/1.1 var(--num);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.strip-countdown strong .cd-unit {
+  font: 700 11px/1 var(--ui);
+  font-style: normal;
+  margin-left: 2px;
+}
+
+.strip-countdown span {
+  font-size: 11px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.strip-detail {
+  margin-left: auto;
+  flex: 0 0 auto;
+  padding: 4px 0 4px 6px;
+  border: 0;
+  background: none;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--sky-ink);
+  cursor: pointer;
+}
+
+.strip-detail:hover {
+  color: var(--green-ink);
+}
+
+.strip-metrics {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.strip-metrics b {
+  margin-left: 3px;
+  font-weight: 700;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.strip-metrics b.money {
+  color: var(--sun-ink);
+}
+
+.shift-card {
+  border-color: rgba(90, 169, 214, 0.2);
+  background: linear-gradient(168deg, rgba(90, 169, 214, 0.07) 0%, var(--surface) 54%);
+}
+
+.shift-head .strip-detail {
+  margin-left: 0;
+}
+
+/* 日记：蜜桃珊瑚点缀，和蓝绿形成轻快对比 */
+.diary-row {
+  border-color: rgba(242, 135, 122, 0.22);
+  background: linear-gradient(100deg, rgba(242, 135, 122, 0.09), var(--surface) 58%);
+}
+
+.diary-row .heart {
+  color: var(--coral-ink);
+}
+
+/* 账本与周报的关键数字：加班珊瑚、调休薄荷、摸鱼晴空 */
+.stat-strip > div:first-child strong {
+  color: var(--coral-ink);
+}
+
+.stat-strip > div:nth-child(2) strong {
+  color: var(--green-ink);
+}
+
+.stat-strip > div:last-child strong {
+  color: var(--sky-ink);
+}
+
+.week-state b {
+  color: var(--sky-ink);
 }

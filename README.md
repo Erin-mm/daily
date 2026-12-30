@@ -27,10 +27,12 @@ Daily 是一款为日常生活工作准备的本地优先小应用。
 - 工时账本：按当天实际在岗时间估算收益、统计加班、管理调休券、按周 / 月 / 年算性价比
 - 摸鱼指数：勾完成时记下这件事真实的耗时（1 分、1 小时都行），按耗时累加成摸鱼时间
 - 周报集成：调用本机已有的周报脚本，生成后在应用里读总结和按项目的 commit 列表
+- 设置按「基础设置 / 外观风格 / 数据备份 / GitHub 同步 / 周报设置 / 调休设置」分组，点目录进入对应子页
+- 外观风格可在「设置 → 外观风格」里切换：薄荷轻快（默认）、静雅原生、奶油手账、糖果果冻、液态玻璃，点一下即时生效并随 `work.json` 一起保存/同步
 
 ## 工时、加班与摸鱼
 
-这一套是以「17:00 下班、19:00 起算加班」为前提设计的，规则都写在设置 → 工时与工资里，随时可改。
+这一套是以「17:00 下班、19:00 起算加班」为前提设计的，规则都写在「设置 → 基础设置」里，随时可改。
 
 **收益估算**
 
@@ -47,7 +49,7 @@ Daily 是一款为日常生活工作准备的本地优先小应用。
 
 **调休**
 
-加班时长进池子变成调休券，有效期默认 90 天，从加班当天算，过期作废。用调休时按先到期先用的顺序扣减，账本里每张券都会显示还剩几天，快过期的会标出来。
+加班时长进池子变成调休券，有效期默认 90 天（可在「设置 → 调休设置」修改），从加班当天算，过期作废。用调休时按先到期先用的顺序扣减，账本里每张券都会显示还剩几天，快过期的会标出来。
 
 **摸鱼指数**
 
@@ -95,7 +97,24 @@ Daily 是一款为日常生活工作准备的本地优先小应用。
 scripts/weekly-report/generate-weekly-report.sh
 ```
 
-应用只做三件事：点按钮时调用这个脚本、读取脚本写进 Obsidian 的 `周报/YYYY-Www.md`、把 Markdown 解析成「一句话总结 + 按项目的 commit 列表」。它不会改任何业务仓库，AI 总结也由脚本自己调用。第一次使用前确认 `scripts/weekly-report/config.json` 里的 `vaultPath` 指向真实的 vault 目录。脚本随项目打包，采集产生的原始数据与 AI 缓存仍写在 `~/.cursor/weekly-reports/`。
+脚本随 App 打包在 `Contents/Resources/weekly-report/`。应用做三件事：调用脚本采集并生成周报、读取写进 Obsidian 的 `周报/YYYY-Www.md`、把 Markdown 解析成「一句话总结 + 按项目的 commit 列表」，也可以按设定时间每周自动生成（「设置 → 周报设置」里开启定时）。它不会改任何业务仓库。
+
+第一次使用需要准备三样东西：
+
+1. **填写采集配置**：「设置 → 周报设置 → 采集项目配置」→「打开配置文件」，编辑 `~/Library/Application Support/daily/weekly-config.json`：
+   ```json
+   {
+     "authors": ["your@email.com", "你的名字"],
+     "reportDir": "/Users/you/vault/周报",
+     "projects": {
+       "项目名": "/Users/you/code/project"
+     }
+   }
+   ```
+   根目录有 `.git` 就只采它，没有就自动递归找子仓库。
+2. **填写 API Key**：「设置 → 周报设置 → 周报 AI Key」保存 WorkBuddy Code CN / CodeBuddy 中国版的 `CODEBUDDY_API_KEY`（仅存本机 `ai-key`，权限 600，不参与同步）。AI 总结由本机的 `buddycn` CLI（CodeBuddy CN）调用，需要已安装该应用；另外需系统具备 `jq`、`python3`、`git`。
+3. **按需改 AI 提示词**：「设置 → 周报设置 → AI 提示词」可查看、编辑或恢复默认，对应 `~/Library/Application Support/daily/weekly-prompt.txt`。模板里的 `{{PROJECTS}}`、`{{SINCE}}`、`{{UNTIL}}`、`{{COMMITS}}` 会自动替换为项目对照表、日期和 commit 记录；commit 记录的 Conventional Commits 前缀（`feat`、`fix`、`refactor`、`chore` 等）会被解析成 `[change type]` 标在每条前面，默认提示词按类型决定措辞（例如 `fix` → 「修复了 xxx」）。写法不同只需改「写作要求」部分，周报页展示需保留「N、项目名：内容」的每行格式。升级时若你没有改过提示词，会自动跟随新的默认版本；改过的会保留你的版本，可在「恢复默认」里取回新版。
+4. **点「生成本周」或开启定时**：采集原始数据、AI 缓存与日志都在 `~/Library/Application Support/daily/weekly-reports/`，定时配置在 `weekly-schedule.json`。
 
 
 ## 数据存储
@@ -108,6 +127,10 @@ Daily 是 local-first 的应用。macOS 桌面端数据会保存在本机：
 ~/Library/Application Support/daily/work.json
 ~/Library/Application Support/daily/profile.json
 ~/Library/Application Support/daily/widget-state.json
+~/Library/Application Support/daily/weekly-config.json
+~/Library/Application Support/daily/weekly-prompt.txt
+~/Library/Application Support/daily/weekly-schedule.json
+~/Library/Application Support/daily/ai-key
 ```
 
 `work.json` 存工时设置、每天的打卡与摸鱼记录、加班和调休使用情况；`profile.json` 存头像和昵称；`widget-state.json` 只存桌面卡片被拖到屏幕的哪个位置。
@@ -178,7 +201,7 @@ https://erin-mm.github.io/daily/
 ## 开发
 
 ```bash
-source /Users/erin/.nvm/nvm.sh
+source ~/.nvm/nvm.sh
 nvm use 23
 npm run dev
 ```

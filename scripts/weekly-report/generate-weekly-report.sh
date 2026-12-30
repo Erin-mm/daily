@@ -4,7 +4,7 @@ set -eo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${DIR}/config.sh"
-LOG_DIR="${HOME}/.cursor/weekly-reports"
+LOG_DIR="${CACHE_DIR}"
 
 export PATH="/usr/local/bin:/opt/homebrew/bin:${HOME}/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin:${PATH:-}"
 
@@ -26,7 +26,7 @@ echo "✓ 周报已写入：${MD_FILE}"
 if grep -qE '^[0-9]+、' "$MD_FILE" 2>/dev/null; then
   echo "✓ AI 总结已生成"
 else
-  echo "⚠ AI 总结未生成，可检查 agent login 或查看 ~/.cursor/weekly-reports/ai/"
+  echo "⚠ AI 总结未生成：请在 Daily「设置 → 周报 AI Key」填写 WorkBuddy Code API Key，或查看 ${LOG_DIR}/ai/"
 fi
 
 if [[ "$(jq -r '.obsidian.notifyOnComplete // false' "$CONFIG")" == "true" ]]; then

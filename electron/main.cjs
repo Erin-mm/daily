@@ -15,7 +15,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
 const { execFile } = require('node:child_process');
-const { randomUUID } = require('node:crypto');
+const { createHash, randomUUID } = require('node:crypto');
 
 const appName = 'daily';
 const legacyAppName = 'neumorphic-todo';
@@ -33,6 +33,10 @@ const widgetStatePath = path.join(userDataPath, 'widget-state.json');
 const profileStorePath = path.join(userDataPath, 'profile.json');
 const syncSettingsPath = path.join(userDataPath, 'sync-settings.json');
 const weeklyConfigPath = path.join(userDataPath, 'weekly-config.json');
+const weeklyPromptPath = path.join(userDataPath, 'weekly-prompt.txt');
+const weeklyPromptStatePath = path.join(userDataPath, 'weekly-prompt.state.json');
+const aiKeyPath = path.join(userDataPath, 'ai-key');
+const weeklySchedulePath = path.join(userDataPath, 'weekly-schedule.json');
 const iconPath = path.join(__dirname, '../build/icon.png');
 const defaultFeatureSettings = {
   calendarEnabled: false,
@@ -43,6 +47,8 @@ let widgetWindow = null;
 let tray = null;
 let pendingBadgeCount = 0;
 let reminderTimer = null;
+let weeklyScheduleTimer = null;
+let weeklyScheduleRunning = false;
 const deliveredReminderKeys = new Set();
 
 async function copyLegacyStoreFile(filename) {
@@ -341,7 +347,10 @@ async function writeDiaries(diariesByDate) {
   return normalized;
 }
 
+const APP_THEMES = ['mint', 'native', 'journal', 'candy', 'glass'];
+
 const DEFAULT_WORK_SETTINGS = {
+  theme: 'mint',
   monthlySalary: 12000,
   workStart: '09:00',
   workEnd: '17:00',
@@ -371,6 +380,7 @@ function normalizeWorkSettings(raw) {
   const settings = raw && typeof raw === 'object' ? raw : {};
 
   return {
+    theme: APP_THEMES.includes(settings.theme) ? settings.theme : DEFAULT_WORK_SETTINGS.theme,
     monthlySalary: Math.round(
       clampNumber(settings.monthlySalary, DEFAULT_WORK_SETTINGS.monthlySalary, 0, 10000000),
     ),
@@ -1048,7 +1058,7 @@ function createWindow(shouldShow = true) {
     minHeight: 600,
     title: 'Daily',
     icon: iconPath,
-    backgroundColor: '#f1f5f8',
+    backgroundColor: '#f2f8f6',
     titleBarStyle: 'hiddenInset',
     trafficLightPosition: { x: 18, y: 18 },
     show: shouldShow,
@@ -1486,13 +1496,164 @@ async function resetWeeklyConfigFile() {
   return loadWeeklyConfigFile();
 }
 
+// AI 提示词模板外置，升级 App 不覆盖用户自己的写作要求。
+// 随包默认升级时（例如新增按 change type 归纳的规则），只有用户没改过的文件才跟随新默认。
+function sha256Text(text) {
+  return createHash('sha256').update(text, 'utf8').digest('hex');
+}
+
+// 0.3.10～0.3.18 的随包默认提示词：老版本没有 state 文件，用哈希判断用户是否原样保留旧默认
+const LEGACY_DEFAULT_PROMPT_HASHES = new Set([
+  '16d785f80d81eba1e915af1789d09c4c6125f04217f3617e9de02aa7f39fabea',
+]);
+
+async function ensureWeeklyPrompt() {
+  let template;
+  try {
+    template = await fs.readFile(path.join(weeklyScriptDir(), 'prompt.txt'), 'utf8');
+  } catch (error) {
+    console.error('Failed to read bundled weekly prompt:', error);
+    return;
+  }
+  const defaultHash = sha256Text(template);
+
+  let lastDefaultHash = null;
+  try {
+    const state = JSON.parse(await fs.readFile(weeklyPromptStatePath, 'utf8'));
+    lastDefaultHash = typeof state?.defaultHash === 'string' ? state.defaultHash : null;
+  } catch (error) {
+    if (error?.code !== 'ENOENT') {
+      console.error('Failed to read weekly prompt state:', error);
+    }
+  }
+
+  let current = null;
+  try {
+    current = await fs.readFile(weeklyPromptPath, 'utf8');
+  } catch (error) {
+    if (error?.code !== 'ENOENT') {
+      console.error('Failed to access weekly prompt:', error);
+      return;
+    }
+  }
+
+  const currentHash = current === null ? null : sha256Text(current);
+  const untouched =
+    current === null ||
+    current === template ||
+    (lastDefaultHash !== null && currentHash === lastDefaultHash) ||
+    LEGACY_DEFAULT_PROMPT_HASHES.has(currentHash);
+
+  try {
+    await fs.mkdir(userDataPath, { recursive: true });
+    if (untouched && current !== template) {
+      await fs.writeFile(weeklyPromptPath, template, 'utf8');
+    }
+    if (lastDefaultHash !== defaultHash) {
+      await fs.writeFile(
+        weeklyPromptStatePath,
+        `${JSON.stringify({ defaultHash }, null, 2)}\n`,
+        'utf8',
+      );
+    }
+  } catch (error) {
+    console.error('Failed to seed weekly prompt:', error);
+  }
+}
+
+async function loadWeeklyPromptFile() {
+  await ensureWeeklyPrompt();
+  try {
+    return { path: weeklyPromptPath, content: await fs.readFile(weeklyPromptPath, 'utf8') };
+  } catch (error) {
+    return {
+      path: weeklyPromptPath,
+      content: '',
+      error: error?.code === 'ENOENT' ? '提示词文件不存在' : `读取提示词失败：${error.message}`,
+    };
+  }
+}
+
+async function saveWeeklyPromptFile(content) {
+  if (typeof content !== 'string' || !content.trim()) {
+    return { ok: false, error: '提示词不能为空' };
+  }
+  await ensureWeeklyPrompt();
+  const tmpPath = `${weeklyPromptPath}.${process.pid}.${randomUUID()}.tmp`;
+  try {
+    await fs.mkdir(userDataPath, { recursive: true });
+    await fs.writeFile(tmpPath, content, 'utf8');
+    await fs.rename(tmpPath, weeklyPromptPath);
+  } catch (error) {
+    await fs.unlink(tmpPath).catch(() => {});
+    return { ok: false, error: `保存失败：${error.message}` };
+  }
+  return { ok: true, path: weeklyPromptPath };
+}
+
+async function resetWeeklyPromptFile() {
+  const template = await fs.readFile(path.join(weeklyScriptDir(), 'prompt.txt'), 'utf8');
+  await fs.mkdir(userDataPath, { recursive: true });
+  await fs.writeFile(weeklyPromptPath, template, 'utf8');
+  return loadWeeklyPromptFile();
+}
+
+async function readAiKeyStatus() {
+  let key = '';
+  try {
+    key = (await fs.readFile(aiKeyPath, 'utf8')).trim();
+  } catch (error) {
+    if (error?.code !== 'ENOENT') {
+      return { configured: false, tail: '', error: `读取 Key 失败：${error.message}` };
+    }
+  }
+  if (!key) {
+    key = String(process.env.DAILY_AI_API_KEY || process.env.CODEBUDDY_API_KEY || '').trim();
+  }
+  return {
+    configured: Boolean(key),
+    tail: key ? `••••${key.slice(-4)}` : '',
+  };
+}
+
+async function saveAiKeyFile(key) {
+  if (typeof key !== 'string') {
+    return { ok: false, configured: false, error: 'Key 格式不对' };
+  }
+  const trimmed = key.trim();
+  if (trimmed.length < 8 || /\s/.test(trimmed)) {
+    return { ok: false, configured: false, error: 'Key 看起来不完整，请重新粘贴' };
+  }
+  const tmpPath = `${aiKeyPath}.${process.pid}.${randomUUID()}.tmp`;
+  try {
+    await fs.mkdir(userDataPath, { recursive: true });
+    await fs.writeFile(tmpPath, trimmed, { encoding: 'utf8', mode: 0o600 });
+    await fs.chmod(tmpPath, 0o600);
+    await fs.rename(tmpPath, aiKeyPath);
+    await fs.chmod(aiKeyPath, 0o600);
+  } catch (error) {
+    await fs.unlink(tmpPath).catch(() => {});
+    return { ok: false, configured: false, error: `保存失败：${error.message}` };
+  }
+  return { ok: true, ...(await readAiKeyStatus()) };
+}
+
+async function clearAiKeyFile() {
+  await fs.unlink(aiKeyPath).catch((error) => {
+    if (error?.code !== 'ENOENT') {
+      console.error('Failed to remove ai key:', error);
+    }
+  });
+  return readAiKeyStatus();
+}
+
 async function readWeeklyConfig() {
   const home = os.homedir();
   const scriptDir = weeklyScriptDir();
   const fallback = {
     script: path.join(scriptDir, 'generate-weekly-report.sh'),
     vaultDir: path.join(home, 'work/vault/周报'),
-    rawDir: path.join(home, '.cursor/weekly-reports/raw'),
+    rawDir: path.join(userDataPath, 'weekly-reports/raw'),
     configPath: weeklyConfigPath,
     config: null,
   };
@@ -1608,8 +1769,10 @@ async function generateWeeklyReport() {
       '/bin/bash',
       [script],
       {
-        timeout: 240000,
+        timeout: 360000,
         maxBuffer: 8 * 1024 * 1024,
+        // 子进程不需要 stdin；关闭 pipe 可避免 CLI 读取非阻塞 stdin 时偶发 EAGAIN
+        stdio: ['ignore', 'pipe', 'pipe'],
         env: {
           ...process.env,
           PATH: [
@@ -1645,6 +1808,108 @@ async function generateWeeklyReport() {
   });
 }
 
+const defaultWeeklySchedule = {
+  enabled: false,
+  weekday: 5,
+  hour: 16,
+  minute: 0,
+  lastRunKey: '',
+};
+
+function normalizeWeeklySchedule(data) {
+  const source = data && typeof data === 'object' ? data : {};
+  const weekday = Number(source.weekday);
+  const hour = Number(source.hour);
+  const minute = Number(source.minute);
+  return {
+    enabled: Boolean(source.enabled),
+    weekday: Number.isInteger(weekday) && weekday >= 0 && weekday <= 6 ? weekday : 5,
+    hour: Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : 16,
+    minute: Number.isInteger(minute) && minute >= 0 && minute <= 59 ? minute : 0,
+    lastRunKey: typeof source.lastRunKey === 'string' ? source.lastRunKey : '',
+  };
+}
+
+async function readWeeklySchedule() {
+  try {
+    const raw = await fs.readFile(weeklySchedulePath, 'utf8');
+    return normalizeWeeklySchedule(JSON.parse(raw));
+  } catch (error) {
+    if (error?.code !== 'ENOENT') {
+      console.error('Failed to read weekly schedule:', error);
+    }
+    return { ...defaultWeeklySchedule };
+  }
+}
+
+async function persistWeeklySchedule(data) {
+  const normalized = normalizeWeeklySchedule(data);
+  const tmpPath = `${weeklySchedulePath}.${process.pid}.${randomUUID()}.tmp`;
+  try {
+    await fs.mkdir(userDataPath, { recursive: true });
+    await fs.writeFile(tmpPath, `${JSON.stringify(normalized, null, 2)}\n`, 'utf8');
+    await fs.rename(tmpPath, weeklySchedulePath);
+  } catch (error) {
+    await fs.unlink(tmpPath).catch(() => {});
+    throw error;
+  }
+  return normalized;
+}
+
+async function writeWeeklySchedule(data) {
+  const normalized = await persistWeeklySchedule(data);
+  startWeeklySchedule();
+  return normalized;
+}
+
+async function checkWeeklySchedule() {
+  if (weeklyScheduleRunning) {
+    return;
+  }
+  const schedule = await readWeeklySchedule();
+  if (!schedule.enabled) {
+    return;
+  }
+
+  const now = new Date();
+  if (
+    now.getDay() !== schedule.weekday ||
+    now.getHours() !== schedule.hour ||
+    now.getMinutes() !== schedule.minute
+  ) {
+    return;
+  }
+
+  const weekKey = getIsoWeekLabel(now);
+  if (schedule.lastRunKey === weekKey) {
+    return;
+  }
+
+  weeklyScheduleRunning = true;
+  try {
+    await persistWeeklySchedule({ ...schedule, lastRunKey: weekKey });
+    const result = await generateWeeklyReport();
+    if (Notification.isSupported()) {
+      new Notification({
+        title: result.ok ? '周报已自动生成' : '周报自动生成失败',
+        body: result.ok ? result.mdPath || weekKey : String(result.output || '').slice(0, 140),
+      }).show();
+    }
+  } catch (error) {
+    console.error('Weekly schedule run failed:', error);
+  } finally {
+    weeklyScheduleRunning = false;
+  }
+}
+
+function startWeeklySchedule() {
+  if (weeklyScheduleTimer) {
+    clearInterval(weeklyScheduleTimer);
+  }
+  weeklyScheduleTimer = setInterval(() => void checkWeeklySchedule(), 60 * 1000);
+  void checkWeeklySchedule();
+}
+
 ipcMain.handle('tasks:load', readTasks);
 ipcMain.handle('tasks:save', (_event, tasksByDate) => writeTasks(tasksByDate));
 ipcMain.handle('diary:load', readDiaries);
@@ -1677,6 +1942,14 @@ ipcMain.handle('weekly:generate', generateWeeklyReport);
 ipcMain.handle('weekly:config:load', loadWeeklyConfigFile);
 ipcMain.handle('weekly:config:save', (_event, content) => saveWeeklyConfigFile(content));
 ipcMain.handle('weekly:config:reset', resetWeeklyConfigFile);
+ipcMain.handle('weekly:prompt:load', loadWeeklyPromptFile);
+ipcMain.handle('weekly:prompt:save', (_event, content) => saveWeeklyPromptFile(content));
+ipcMain.handle('weekly:prompt:reset', resetWeeklyPromptFile);
+ipcMain.handle('weekly:schedule:get', readWeeklySchedule);
+ipcMain.handle('weekly:schedule:save', (_event, data) => writeWeeklySchedule(data));
+ipcMain.handle('ai-key:status', readAiKeyStatus);
+ipcMain.handle('ai-key:save', (_event, key) => saveAiKeyFile(key));
+ipcMain.handle('ai-key:clear', clearAiKeyFile);
 ipcMain.handle('profile:load', readProfile);
 ipcMain.handle('profile:save', (event, data) => writeProfile(data, event.sender.id));
 ipcMain.handle('sync:load-settings', readSyncSettings);
@@ -1688,6 +1961,12 @@ ipcMain.handle('system:open-path', (_event, target) => {
   return '';
 });
 ipcMain.handle('system:copy-text', (_event, text) => clipboard.writeText(String(text ?? '')));
+ipcMain.handle('system:open-url', (_event, url) => {
+  if (typeof url === 'string' && /^https:\/\//.test(url)) {
+    return shell.openExternal(url);
+  }
+  return Promise.resolve();
+});
 
 if (!hasSingleInstanceLock) {
   app.quit();
@@ -1702,7 +1981,9 @@ if (!hasSingleInstanceLock) {
     setDockIcon();
     createTray();
     startReminderScheduler();
+    startWeeklySchedule();
     await ensureWeeklyConfig();
+    await ensureWeeklyPrompt();
 
     createWindow(!app.getLoginItemSettings().wasOpenedAsHidden);
 

@@ -4,7 +4,7 @@ set -eo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/config.sh"
-RAW_DIR="${HOME}/.cursor/weekly-reports/raw"
+RAW_DIR="${CACHE_DIR}/raw"
 
 if [[ $# -ge 1 ]]; then
   INPUT="$1"
@@ -38,8 +38,8 @@ OUT_FILE="${OUT_DIR}/${WEEK}.md"
 SUMMARY_BODY=""
 if SUMMARY_BODY=$("${SCRIPT_DIR}/summarize-with-ai.sh" "$INPUT"); then
   :
-elif [[ -f "${HOME}/.cursor/weekly-reports/ai/${WEEK}.txt" ]]; then
-  SUMMARY_BODY=$(cat "${HOME}/.cursor/weekly-reports/ai/${WEEK}.txt")
+elif [[ -f "${CACHE_DIR}/ai/${WEEK}.txt" ]]; then
+  SUMMARY_BODY=$(cat "${CACHE_DIR}/ai/${WEEK}.txt")
 else
   SUMMARY_BODY="<!-- AI 总结未生成。请执行：bash ${SCRIPT_DIR}/summarize-with-ai.sh ${INPUT} -->"
 fi

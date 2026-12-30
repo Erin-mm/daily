@@ -120,7 +120,12 @@ export function AppHeader({ tab, onTabChange }: AppHeaderProps) {
                 <path d="M20 20v-4.6h-4.6" />
               </svg>
             </button>
-            <button className="icon-btn" type="button" aria-label="设置" onClick={goToSettings}>
+            <button
+              className="icon-btn"
+              type="button"
+              aria-label="设置"
+              onClick={() => goToSettings()}
+            >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 8h5.2" />
                 <circle cx="11.6" cy="8" r="2.2" />
